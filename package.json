@@ -1,6 +1,6 @@
 {
   "name": "kuro-cat-pet",
-  "version": "5.1.8",
+  "version": "0.0.1",
   "private": true,
   "description": "Adorable transparent 2D game character desktop typing & mouse companion for Windows, macOS and Linux",
   "type": "module",

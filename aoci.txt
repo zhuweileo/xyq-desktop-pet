@@ -1,0 +1,7 @@
+#AOCI-ROOT-MANIFEST: 1
+#Format-Version: cognition-volumes/v1
+#Locale: zh-CN
+#Project: KuroCat(梦幻桌宠)是跨平台透明桌面宠物与AI编程伴侣应用，采用Tauri v2+TypeScript Canvas 2D(含KylinOS GTK3/WebKitGTK-4.0与Android适配)，实时同步键鼠、触控板、数位板、手柄、OBS/Live推流与本地MCP/Hook状态，内置剑侠客与骨精灵。
+#Global-Invariants: 1.隐私零泄露:密码焦点启用PASSWORD_PRIVACY_ACTIVE后真实键位不得离开Rust(仅发无内容PrivacyTyping);MCP/OBS HTTP严限127.0.0.1校验Host/Origin防DNS重绑定与CSRF,OBS需CSPRNG令牌,MCP禁改安全/网络/自启设置。2.AI Hook防死锁:PreToolUse绝不输出allow,启动自愈保留BOM/CRLF/用户命令并防软链与TOCTOU。3.渲染与角色默认:桌面内置角色仅jianxiake/gujingling,config.rs将未知旧ID迁至jianxiake且normalize_render_mode强制2d;tauri.conf.json与lib.rs的WEBVIEW_BROWSER_ARGS须逐字节一致。4.多平台兼容边界:Kylin构建严守WebKitGTK-4.0不混入4.1/libsoup3;Win7走离屏WebView+ULW_ALPHA与combase->ole32垫片;反作弊只读检测屏蔽核级反作弊提权与SpaceMouse误判。5.发布与多语言:更新优先走独立Supabase桶xyq-desktop-pet-release/latest.json再回退GitHub并校验SHA-256;locales 9语言须与zh-CN保持键及{var}占位符严格一致。
+#Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
+#Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled

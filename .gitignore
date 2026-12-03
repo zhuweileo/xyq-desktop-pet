@@ -22,3 +22,7 @@ android/app/src/main/assets/web/
 *.apk
 *.aab
 assets-wip/
+
+# AOCI agent host integration (machine-bound; do not commit)
+.mcp.json
+.mcp.json.backup.*

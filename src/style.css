@@ -2217,8 +2217,16 @@ html.win7-ulw-mode .floating-side-menu.scheme-a-menu {
 /* Quick Expression Buttons (Desktop + OBS + Live sync) */
 .emotion-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
+}
+
+.emotion-grid .emotion-btn {
+  grid-column: span 2;
+}
+
+.emotion-grid .emotion-btn:nth-child(n + 4) {
+  grid-column: span 3;
 }
 
 .emotion-btn {

@@ -159,7 +159,6 @@ pub fn initial_placement(window: &WebviewWindow, settings: &AppSettings) -> Opti
 }
 
 fn apply(window: &WebviewWindow, target: Placement) -> tauri::Result<()> {
-    crate::handover_stage::cancel(window.app_handle());
     crate::bubble_headroom::collapse_for_resize(window.app_handle());
     let res = if win_needs_win7_ulw() {
         window.set_size(target.size)?;

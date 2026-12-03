@@ -358,35 +358,17 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
   };
 }
 
-export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
-  {
-    id: 'black',
-    name: '小黑猫',
-    emoji: '🐈‍⬛',
-    builtin: true,
-    furColor: '#141314',
-    eyeColorTop: '#d4f044',
-    accentColor: '#d2f244',
-    accentSideColor: '#8cb014',
-  },
-  {
-    id: 'ragdoll',
-    name: '布偶猫',
-    emoji: '🐱',
-    builtin: true,
-    furColor: '#fbf9f3',
-    eyeColorTop: '#2c5594',
-    accentColor: '#7ac7ff',
-    accentSideColor: '#4690d8',
-  },
-  {
-    id: 'dafeiyu',
-    name: '大肥鱼',
-    emoji: '🐳',
-    builtin: true,
-    furColor: '#2957a4',
-    eyeColorTop: '#2563eb',
-    accentColor: '#5cc8ff',
-    accentSideColor: '#2563eb',
-  },
-];
+import { GAME_CHARACTERS } from './gameCharacters';
+
+export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = GAME_CHARACTERS.map((ch) => ({
+  id: ch.id,
+  name: ch.name,
+  emoji: ch.emoji,
+  builtin: true,
+  furColor: ch.swatchColor ?? ch.armStyle.leftSleeveTop,
+  furSecondaryColor: ch.armStyle.rightSleeveTop,
+  outlineColor: ch.armStyle.outlineColor,
+  eyeColorTop: ch.accentColor,
+  accentColor: ch.accentColor,
+  accentSideColor: ch.accentSideColor,
+}));

@@ -21,8 +21,6 @@ const MAX_OBS_CONNS: usize = 32;
 const MAX_OBS_SSE_CLIENTS: usize = 16;
 const MAX_OBS_HEADER_COUNT: usize = 64;
 const MAX_OBS_LINE_BYTES: usize = 8 * 1024;
-const LOCAL_WHALE_ASSET: &str = "models/blue-fat-fish.glb";
-const MAX_WHALE_BYTES: u64 = 24 * 1024 * 1024;
 const OBS_HTML_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 static ACTIVE_OBS_CONNS: AtomicUsize = AtomicUsize::new(0);
@@ -114,30 +112,6 @@ fn has_valid_obs_token(raw_path: &str, header_token: Option<&str>, expected: &st
         }
     }
     false
-}
-
-// The optional personal model lives outside the application bundle.
-fn local_whale_bytes(app: &AppHandle) -> Option<Vec<u8>> {
-    let path = app.path().app_local_data_dir().ok()?.join(LOCAL_WHALE_ASSET);
-    let file = std::fs::File::open(path).ok()?;
-    let size = file.metadata().ok()?.len();
-    if !(20..=MAX_WHALE_BYTES).contains(&size) {
-        return None;
-    }
-    let mut bytes = Vec::with_capacity(size as usize);
-    file.take(MAX_WHALE_BYTES + 1).read_to_end(&mut bytes).ok()?;
-    (bytes.len() == size as usize && bytes.starts_with(b"glTF\x02\x00\x00\x00"))
-        .then_some(bytes)
-}
-
-#[tauri::command]
-pub async fn load_local_whale_avatar(app: AppHandle) -> tauri::ipc::Response {
-    let bytes = tauri::async_runtime::spawn_blocking(move || local_whale_bytes(&app))
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    tauri::ipc::Response::new(bytes)
 }
 
 struct ObsServerControl {
@@ -462,7 +436,6 @@ fn write_response(
 
 #[derive(Debug, PartialEq, Eq)]
 enum ObsRouteDecision {
-    WhaleModel { is_head: bool },
     Events { is_head: bool },
     State { is_head: bool },
     Asset { rel: String, is_head: bool },
@@ -581,20 +554,6 @@ fn parse_and_authorize_obs_request(
     let is_head = method == "HEAD";
     let clean_route = raw_path.split('?').next().unwrap_or("/");
 
-    if clean_route == "/obs/models/blue-fat-fish.glb" {
-        if !has_valid_obs_token(raw_path, header_token.as_deref(), session_token) {
-            write_response(
-                stream,
-                "403 Forbidden",
-                "text/plain; charset=utf-8",
-                "no-store",
-                b"Forbidden",
-            );
-            return None;
-        }
-        return Some(ObsRouteDecision::WhaleModel { is_head });
-    }
-
     if clean_route == "/obs/events" {
         if !has_valid_obs_token(raw_path, header_token.as_deref(), session_token) {
             write_response(
@@ -648,20 +607,6 @@ fn handle_connection(
     };
 
     match decision {
-        ObsRouteDecision::WhaleModel { is_head } => {
-            let bytes = local_whale_bytes(app);
-            let status = if bytes.is_some() { "200 OK" } else { "404 Not Found" };
-            let body = bytes.as_deref().unwrap_or_default();
-            write_response_with_headers(
-                &mut stream,
-                status,
-                "model/gltf-binary",
-                "no-store",
-                "",
-                body.len(),
-                if is_head { b"" } else { body },
-            );
-        }
         ObsRouteDecision::Events { is_head } => {
             if is_head {
                 write_response_with_headers(

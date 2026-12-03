@@ -273,7 +273,6 @@ fn normalize_action(raw: &str) -> Option<&'static str> {
         "happy" | "celebrate" | "cheer" | "smile" => Some("happy"),
         "pet" | "purr" | "pat" => Some("pet"),
         "angry" | "cross" | "mad" | "huff" | "grumpy" => Some("angry"),
-        "boop" | "sneeze" => Some("boop"),
         "chin" | "heart" | "hearts" => Some("chin"),
         "dizzy" | "spin" => Some("dizzy"),
         "curious" | "alert" | "look" => Some("curious"),
@@ -1903,7 +1902,7 @@ fn tool_definitions() -> Value {
     json!([
         {
             "name": "list_cats",
-            "description": "List all available KuroCat skins (built-in cats, 'dafeiyu', and custom cats) and show which skin is currently active on screen.",
+            "description": "List all available KuroCat character skins (built-in 'jianxiake', 'gujingling', and custom characters) and show which skin is currently active on screen.",
             "inputSchema": {
                 "type": "object",
                 "properties": {},
@@ -1967,7 +1966,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "switch_cat",
-            "description": "Switch the active skin displayed on the user's desktop by ID (e.g. 'black', 'ragdoll', 'orange-tabby', 'calico', 'tuxedo', 'siamese', 'dafeiyu', or any custom ID).",
+            "description": "Switch the active character skin displayed on the user's desktop by ID (e.g. 'jianxiake', 'gujingling', or any custom ID).",
             "inputSchema": {
                 "type": "object",
                 "required": ["id"],
@@ -2002,7 +2001,7 @@ fn tool_definitions() -> Value {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "catBreed": { "type": "string", "description": "Active skin ID to switch to (e.g. 'black', 'ragdoll', 'dafeiyu', or custom ID)." },
+                    "catBreed": { "type": "string", "description": "Active character ID to switch to (e.g. 'jianxiake', 'gujingling', or custom ID)." },
                     "laoWuHandover": { "type": "boolean", "default": true, "description": "Play the Lao Wu handover animation when switching between built-in 3D cats (default: true)." },
                     "renderMode": { "type": "string", "enum": ["2d", "3d"], "description": "Visual engine mode: '2d' or '3d'." },
                     "collarColor": { "type": "string", "enum": ["none", "red", "blue", "pink", "green"], "description": "Optional collar color (works with both classic bell and fish name tag)." },
@@ -2026,7 +2025,7 @@ fn tool_definitions() -> Value {
                     "typingSoundEnabled": { "type": "boolean" },
                     "soundVolume": { "type": "number", "minimum": 0.0, "maximum": 1.0, "description": "Master sound volume from 0.0 (0%) to 1.0 (100%, default)." },
                     "soundMuted": { "type": "boolean", "description": "Mute all KuroCat sounds when true (default: false)." },
-                    "expressionHotkeys": { "type": "boolean", "description": "Enable global Alt+Shift+1..6 / 0 expression hotkeys synced to desktop pet and OBS (default: true)." },
+                    "expressionHotkeys": { "type": "boolean", "description": "Enable global Alt+Shift+1..5 / 0 expression hotkeys synced to desktop pet and OBS (default: true)." },
                     "pauseHotkey": { "type": "string", "description": "Global shortcut to toggle Pause/Resume listening & hide pet (e.g. 'Alt+Shift+P', 'Ctrl+Alt+P', 'F9', or '' to disable)." },
                     "alwaysOnTop": { "type": "boolean" },
                     "yieldOnFullscreen": { "type": "boolean", "description": "Automatically yield behind fullscreen videos and games while keeping always-on-top over normal and maximized windows (default: false)." },
@@ -2070,7 +2069,7 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "action": {
                         "type": "string",
-                        "enum": ["happy", "pet", "angry", "boop", "chin", "dizzy", "curious", "sleep", "wake", "tail_pat"],
+                        "enum": ["happy", "pet", "angry", "chin", "dizzy", "curious", "sleep", "wake", "tail_pat"],
                         "description": "Expression or animation to play immediately."
                     },
                     "text": { "type": "string", "description": "Optional floating bubble message to show with the action." },
@@ -2224,7 +2223,7 @@ fn execute_tool(
                     if removed {
                         let mut s = load_settings();
                         if s.cat_breed == id && !cat_exists(&id) {
-                            s.cat_breed = "black".to_string();
+                            s.cat_breed = crate::config::default_cat_breed();
                             save_settings(&s);
                         }
                         on_change();
@@ -2288,7 +2287,7 @@ fn execute_tool(
             }
             let nt_opt = args.get("nameTagText").and_then(|v| v.as_str());
             let nm_opt = args.get("nameTagMaterial").and_then(|v| v.as_str());
-            if (nt_opt.is_some() || nm_opt.is_some()) && s.cat_breed != "dafeiyu" {
+            if nt_opt.is_some() || nm_opt.is_some() {
                 let breed_id = s.cat_breed.clone();
                 let eff_locale = crate::i18n::effective_locale(&s.language);
                 let entry = s.cat_name_tags.entry(breed_id.clone()).or_insert_with(|| {
@@ -2415,7 +2414,7 @@ fn execute_tool(
                 Some("MCP")
             };
             let Some(ev) = parse_hook_payload(args, default_src, None, None) else {
-                return err_text("Invalid 'action'. Expected one of: happy, pet, angry, boop, chin, dizzy, curious, sleep, wake, tail_pat.");
+                return err_text("Invalid 'action'. Expected one of: happy, pet, angry, chin, dizzy, curious, sleep, wake, tail_pat.");
             };
             on_agent_event(ev.clone());
             ok_text(json!({

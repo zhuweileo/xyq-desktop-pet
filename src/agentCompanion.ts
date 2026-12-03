@@ -1,5 +1,6 @@
 import { catAudio } from './audio';
 import { resolveDisplayLabel } from './agentCompanionLabel';
+import { getGameCharacter } from './gameCharacters';
 
 export type AgentStatusKind = 'working' | 'thinking' | 'waiting' | 'done' | 'error' | 'idle';
 export type AgentActionKind =
@@ -7,7 +8,6 @@ export type AgentActionKind =
   | 'pet'
   | 'wag'
   | 'angry'
-  | 'boop'
   | 'chin'
   | 'dizzy'
   | 'curious'
@@ -40,7 +40,6 @@ export interface AgentCompanionTarget {
   triggerCrossDemo(): void;
   triggerSleepDemo(): void;
   triggerHappyDemo?(duration?: number): void;
-  triggerBoopDemo?(): void;
   triggerChinScratchDemo?(duration?: number): void;
   triggerDizzyDemo?(duration?: number): void;
   triggerWakeDemo?(): void;
@@ -109,22 +108,19 @@ export function computeAgentBubbleAnchor(input: AgentBubbleAnchorInput): AgentBu
   const stageH = Math.max(1, input.stageHeight);
   const topMargin = 6;
   const gapAbovePet = Math.max(4, Math.min(7, Math.round(stageH * 0.014)));
-  const isDafeiyu = input.catBreed === 'dafeiyu';
+  const profile = getGameCharacter(input.catBreed);
+  const baseTopFrac = profile.anchors.headTopFrac;
   const layout = input.keyboardLayout;
 
   let headTopFrac: number;
   if (input.peekEdge === 'left' || input.peekEdge === 'right') {
-    headTopFrac = isDafeiyu ? 0.285 : 0.275;
-  } else if (isDafeiyu) {
-    headTopFrac = layout === '108' ? 0.195 : layout === '98' ? 0.205 : 0.215;
-  } else if (input.is3D) {
-    if (layout === '108') headTopFrac = input.headphonesOn ? 0.185 : 0.208;
-    else if (layout === '98') headTopFrac = input.headphonesOn ? 0.159 : 0.184;
-    else headTopFrac = input.headphonesOn ? 0.134 : 0.162;
+    headTopFrac = 0.280;
+  } else if (layout === '108') {
+    headTopFrac = Math.max(0.12, baseTopFrac - 0.022);
+  } else if (layout === '98') {
+    headTopFrac = Math.max(0.12, baseTopFrac - 0.012);
   } else {
-    if (layout === '108') headTopFrac = input.headphonesOn ? 0.112 : 0.145;
-    else if (layout === '98') headTopFrac = input.headphonesOn ? 0.128 : 0.164;
-    else headTopFrac = input.headphonesOn ? 0.146 : 0.186;
+    headTopFrac = baseTopFrac;
   }
 
   const anchorTopPx = Math.max(topMargin, Math.round(stageH * headTopFrac) - gapAbovePet);
@@ -396,9 +392,6 @@ export class AgentCompanionController {
         break;
       case 'angry':
         target.triggerCrossDemo();
-        break;
-      case 'boop':
-        target.triggerBoopDemo?.();
         break;
       case 'chin':
         if (target.triggerChinScratchDemo) {

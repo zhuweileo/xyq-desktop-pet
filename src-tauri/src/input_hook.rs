@@ -428,10 +428,9 @@ fn resolve_expression_hotkey(vk: u32) -> Option<&'static str> {
     match vk {
         0x31 | 0x61 => Some("happy"), // 1 / Num1
         0x32 | 0x62 => Some("angry"), // 2 / Num2
-        0x33 | 0x63 => Some("boop"),  // 3 / Num3
-        0x34 | 0x64 => Some("chin"),  // 4 / Num4
-        0x35 | 0x65 => Some("dizzy"), // 5 / Num5
-        0x36 | 0x66 => Some("sleep"), // 6 / Num6
+        0x33 | 0x63 => Some("chin"),  // 3 / Num3
+        0x34 | 0x64 => Some("dizzy"), // 4 / Num4
+        0x35 | 0x65 => Some("sleep"), // 5 / Num5
         0x30 | 0x60 => Some("wake"),  // 0 / Num0
         _ => None,
     }
@@ -6620,10 +6619,10 @@ mod tests {
         assert_eq!(resolve_expression_hotkey(0x31), Some("happy"));
         assert_eq!(resolve_expression_hotkey(0x61), Some("happy"));
         assert_eq!(resolve_expression_hotkey(0x32), Some("angry"));
-        assert_eq!(resolve_expression_hotkey(0x33), Some("boop"));
-        assert_eq!(resolve_expression_hotkey(0x34), Some("chin"));
-        assert_eq!(resolve_expression_hotkey(0x35), Some("dizzy"));
-        assert_eq!(resolve_expression_hotkey(0x36), Some("sleep"));
+        assert_eq!(resolve_expression_hotkey(0x33), Some("chin"));
+        assert_eq!(resolve_expression_hotkey(0x34), Some("dizzy"));
+        assert_eq!(resolve_expression_hotkey(0x35), Some("sleep"));
+        assert_eq!(resolve_expression_hotkey(0x36), None);
         assert_eq!(resolve_expression_hotkey(0x30), Some("wake"));
         assert_eq!(resolve_expression_hotkey(0x41), None);
 

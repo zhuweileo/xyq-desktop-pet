@@ -5,7 +5,7 @@
     "code": "zh-TW"
   },
   "menu": {
-    "header": "🐈‍⬛ KuroCat 小黑貓",
+    "header": "⚔️ 夢幻桌寵 · 劍俠客",
     "close_title": "關閉選單 (Esc)",
     "tab_appearance": "🐱 外觀與互動",
     "tab_system": "⚙️ 鍵盤·OBS·系統",
@@ -33,7 +33,7 @@
     "gamepad_on_short": "常開",
     "section_keyboard": "鍵盤與尾巴",
     "section_kb_only": "鍵盤設定",
-    "section_peripherals_tail": "外設與尾巴",
+    "section_peripherals_tail": "外設與手把",
     "section_toggle_title": "展開 / 折疊",
     "kb_layout_short": "鍵盤配列",
     "kb_orient_short": "朝向視角",
@@ -89,7 +89,7 @@
     "toggle_bubbles": "懸浮按鍵氣泡",
     "toggle_lock_windows": "鎖定滑鼠穿透（Alt 解鎖）",
     "toggle_lock_macos": "鎖定滑鼠穿透（Option 解鎖）",
-    "toggle_sound": "摸頭呼嚕聲",
+    "toggle_sound": "互動與提醒音效",
     "toggle_idle_purr": "待機踩奶呼嚕聲",
     "toggle_typing_sound": "打字鍵鼠音效",
     "toggle_switch_animation": "老吳換班",
@@ -121,7 +121,7 @@
     "mouse": "滑鼠",
     "trackpad": "觸控式軌跡板",
     "pad_unavailable": "暫時無法讀取觸點，仍可顯示點按回饋。",
-    "kb_cat": "面向貓咪",
+    "kb_cat": "面向角色",
     "kb_viewer": "面向觀眾",
     "tail_label": "尾巴拍鍵模式",
     "tail_smart": "智慧",
@@ -178,11 +178,11 @@
     "nametag_placeholder": "輸入貓咪名字…",
     "nametag_clear_title": "清除貓牌名字",
     "nametag_material_short": "魚牌質感",
-    "pet_hidden_banner": "小貓已隱藏",
+    "pet_hidden_banner": "桌寵已隱藏",
     "pet_paused_banner": "已暫停監聽並隱藏",
-    "show_pet_btn": "顯示小貓",
+    "show_pet_btn": "顯示桌寵",
     "resume_pet_btn": "恢復監聽",
-    "toggle_pet_visible": "顯示桌面小貓",
+    "toggle_pet_visible": "顯示桌面角色",
     "toggle_pause_guard": "暫停監聽並隱藏（防反作弊）",
     "display_short": "顯示螢幕",
     "display_free": "自由擺放",
@@ -190,7 +190,7 @@
     "display_nth": "顯示器 {n}"
   },
   "privacy": {
-    "keys_hidden": "🔒 密碼輸入中 · 已隱藏按鍵",
+    "keys_hidden": "🔒 非禮勿視 · 已隱藏按鍵",
     "keys_hidden_dafeiyu": "🔒 非禮勿視 · 已隱藏按鍵"
   },
   "breeds": {
@@ -200,7 +200,9 @@
     "calico": "三花貓",
     "tuxedo": "乳牛貓",
     "siamese": "暹羅貓",
-    "dafeiyu": "🐳 大肥魚"
+    "dafeiyu": "🐳 大肥魚",
+    "jianxiake": "劍俠客",
+    "gujingling": "骨精靈"
   },
   "toast": {
     "checking": "🔍 正在檢查新版本...",
@@ -228,7 +230,7 @@
     "tooltip": "KuroCat",
     "tooltip_admin": "KuroCat（系統管理員 · 遊戲模式就緒）",
     "open_menu": "開啟控制面板",
-    "toggle_show": "顯示 / 隱藏小黑貓",
+    "toggle_show": "顯示 / 隱藏桌寵",
     "pause_guard": "暫停監聽並隱藏（遊戲反作弊護航）",
     "admin_ready": "✓ 已以系統管理員執行（遊戲鍵鼠就緒）",
     "admin_restart": "以系統管理員重啟（擷取遊戲鍵鼠）",
@@ -236,7 +238,7 @@
     "click_through_macos": "鎖定滑鼠穿透（按住 Option 可暫時操作）",
     "privacy_guard": "輸入密碼自動閉眼防偷窺",
     "key_bubbles": "顯示懸浮按鍵氣泡",
-    "sound_toggle": "摸頭呼嚕聲",
+    "sound_toggle": "互動與提醒音效",
     "idle_purr_toggle": "待機踩奶呼嚕聲",
     "typing_sound_toggle": "打字鍵鼠音效",
     "switch_animation_toggle": "老吳換班",
@@ -269,7 +271,7 @@
     "kb_98": "98 鍵緊湊配列（含數字區）",
     "kb_108": "108 鍵全尺寸（含數字區）",
     "kb_macbook": "MacBook 專屬鍵盤",
-    "kb_cat": "面向貓咪（180° 真實視角）",
+    "kb_cat": "面向角色（180° 真實視角）",
     "kb_viewer": "面向觀眾（正向字母易讀）",
     "tail_menu": "尾巴拍鍵模式",
     "tail_smart": "智慧第三隻手（忙時出尾）",

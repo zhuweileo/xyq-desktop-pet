@@ -321,8 +321,7 @@ fn apply_headroom_on_main(
     } else {
         0.0
     };
-    let clamped_horiz_log = if crate::handover_stage::is_active(app) || !requested_horiz_log.is_finite()
-    {
+    let clamped_horiz_log = if !requested_horiz_log.is_finite() {
         0.0
     } else {
         requested_horiz_log.clamp(0.0, MAX_HORIZ_LOG)
@@ -462,8 +461,7 @@ fn apply_headroom_on_main(
     } else {
         0.0
     };
-    let clamped_horiz_log = if crate::handover_stage::is_active(app) || !requested_horiz_log.is_finite()
-    {
+    let clamped_horiz_log = if !requested_horiz_log.is_finite() {
         0.0
     } else {
         requested_horiz_log.clamp(0.0, MAX_HORIZ_LOG)

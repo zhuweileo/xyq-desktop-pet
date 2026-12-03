@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn default_cat_breed() -> String {
-    "black".to_string()
+pub fn default_cat_breed() -> String {
+    "jianxiake".to_string()
 }
 
 fn default_lao_wu_handover() -> bool {
@@ -292,13 +292,19 @@ pub fn normalize_live_chroma_color(raw: &str) -> String {
 }
 
 pub fn default_render_mode() -> String {
-    "3d".to_string()
+    "2d".to_string()
 }
 
-pub fn normalize_render_mode(raw: &str) -> String {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "2d" => "2d".to_string(),
-        _ => "3d".to_string(),
+pub fn normalize_render_mode(_raw: &str) -> String {
+    "2d".to_string()
+}
+
+pub fn normalize_cat_breed(raw: &str) -> String {
+    let clean = crate::cats::sanitize_cat_id(raw);
+    if crate::cats::cat_exists(&clean) {
+        clean
+    } else {
+        default_cat_breed()
     }
 }
 
@@ -774,6 +780,7 @@ pub fn load_settings() -> AppSettings {
             parsed.keyboard_layout = normalize_keyboard_layout(&parsed.keyboard_layout);
             parsed.tail_key_mode = normalize_tail_key_mode(&parsed.tail_key_mode);
             parsed.tail_key_ids = normalize_tail_key_ids(&parsed.tail_key_ids);
+            parsed.cat_breed = normalize_cat_breed(&parsed.cat_breed);
             parsed.render_mode = normalize_render_mode(&parsed.render_mode);
             parsed.live_chroma_color = normalize_live_chroma_color(&parsed.live_chroma_color);
             parsed.collar_color = normalize_collar_color(&parsed.collar_color);
@@ -1460,5 +1467,20 @@ mod tests {
         assert!(!legacy.hidden);
         assert_eq!(back.cat_name_tags.get("black").unwrap().name, "Kuro");
         assert_eq!(back.cat_name_tags.get("ragdoll").unwrap().material, "rose");
+    }
+
+    #[test]
+    fn game_character_defaults_and_legacy_breed_migration() {
+        assert_eq!(default_cat_breed(), "jianxiake");
+        assert_eq!(default_render_mode(), "2d");
+        assert_eq!(normalize_render_mode("3d"), "2d");
+        assert_eq!(normalize_render_mode("2d"), "2d");
+        let defaults = AppSettings::default();
+        assert_eq!(defaults.cat_breed, "jianxiake");
+        assert_eq!(defaults.render_mode, "2d");
+        assert_eq!(normalize_cat_breed("black"), "jianxiake");
+        assert_eq!(normalize_cat_breed("dafeiyu"), "jianxiake");
+        assert_eq!(normalize_cat_breed("jianxiake"), "jianxiake");
+        assert_eq!(normalize_cat_breed("gujingling"), "gujingling");
     }
 }

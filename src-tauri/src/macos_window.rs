@@ -1118,7 +1118,6 @@ fn apply_display_selection_on_main(app: &AppHandle, preferred: Option<String>) {
         return;
     };
     if let Some(id) = preferred.as_deref() {
-        crate::handover_stage::cancel(app);
         if !place(&window, Some(id)) {
             return;
         }

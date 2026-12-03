@@ -21,3 +21,4 @@ android/app/src/main/assets/web/
 *.keystore
 *.apk
 *.aab
+assets-wip/

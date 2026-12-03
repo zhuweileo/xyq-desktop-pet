@@ -6,7 +6,6 @@ mod companion_hooks;
 mod config;
 mod game_detect;
 mod gamepad;
-mod handover_stage;
 mod i18n;
 mod input_hook;
 mod linux_webview;
@@ -36,9 +35,9 @@ use cats::{all_cats, cat_exists, cats_path, sanitize_cat_id, CatSkinConfig};
 use config::{
     config_path, load_settings, normalize_keyboard_layout, normalize_keyboard_orientation,
     normalize_tail_key_ids, normalize_tail_key_mode, save_settings, set_windows_autostart,
-    try_save_settings, AppSettings,
+    AppSettings,
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -484,7 +483,6 @@ fn resize_window_anchored_bottom_right(
     layout: &str,
     scale: f64,
 ) -> Option<(i32, i32)> {
-    handover_stage::cancel(win.app_handle());
     bubble_headroom::collapse_for_resize(win.app_handle());
     let (new_w, new_h) = window_dimensions(layout, scale);
     let active_peek_edge = win
@@ -1096,7 +1094,6 @@ pub struct AppState {
     pub settings: Arc<Mutex<AppSettings>>,
     pub menu_open: Arc<AtomicBool>,
     pub menu_anchor_tray: Arc<AtomicBool>,
-    tail_picker_bounds: Arc<Mutex<Option<TailPickerBounds>>>,
     pub menu_creating: Arc<AtomicBool>,
     pub live_creating: Arc<AtomicBool>,
     pub menu_close_gen: Arc<AtomicU64>,
@@ -1105,7 +1102,6 @@ pub struct AppState {
     pub dragging: Arc<AtomicBool>,
     pub mcp_enabled: Arc<AtomicBool>,
     pub update_banner_open: Arc<AtomicBool>,
-    pub treat_active: Arc<AtomicBool>,
     pub paused_guard: Arc<AtomicBool>,
     pub peek_edge: Arc<Mutex<String>>,
     pub peek_preview_edge: Arc<Mutex<String>>,
@@ -1347,14 +1343,6 @@ struct WindowCursorInfo {
     inside_window: bool,
     over_cat: bool,
     alt_override: bool,
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct TailPickerBounds {
-    toolbar: [f64; 4],
-    keyboard: [f64; 4],
-    close_button: [f64; 4],
 }
 
 #[tauri::command]
@@ -1628,29 +1616,6 @@ fn get_agent_hooks_config(state: State<'_, AppState>) -> String {
 /// Must be `async fn` + `spawn_blocking` so window resizes/topmost updates/IPC emits never
 /// re-enter Windows WebView2 COM STA synchronously inside `WebMessageReceived` (which deadlocks
 /// the Win32 message loop and ghosts `KuroCat Menu (未响应)`).
-/// Keep the expanded desktop handover stage alive across pure `cat_breed` switches
-/// between 3D cast cats so rapid consecutive clicks reuse the Win32 window without
-/// thrashing DXGI SwapChains or bypassing frontend click coalescing.
-fn should_cancel_handover_stage_on_settings_change(
-    prev: &AppSettings,
-    next: &AppSettings,
-) -> bool {
-    if prev == next {
-        return false;
-    }
-    let mut next_ignoring_breed = next.clone();
-    next_ignoring_breed.cat_breed = prev.cat_breed.clone();
-    if *prev == next_ignoring_breed
-        && next.lao_wu_handover
-        && next.render_mode != "2d"
-        && next.cat_breed != "dafeiyu"
-        && prev.cat_breed != "dafeiyu"
-    {
-        return false;
-    }
-    true
-}
-
 #[tauri::command]
 async fn update_settings(app: AppHandle, mut patch: AppSettings) -> Result<AppSettings, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1662,7 +1627,7 @@ async fn update_settings(app: AppHandle, mut patch: AppSettings) -> Result<AppSe
         patch.cat_breed = if cat_exists(&clean_breed) {
             clean_breed
         } else {
-            "black".to_string()
+            config::default_cat_breed()
         };
         if patch.mcp_port == 0 {
             patch.mcp_port = 27420;
@@ -1692,14 +1657,6 @@ async fn update_settings(app: AppHandle, mut patch: AppSettings) -> Result<AppSe
         patch.language = config::normalize_language(&patch.language);
         patch.pause_hotkey = config::normalize_pause_hotkey(&patch.pause_hotkey);
         patch.treat_flavor = config::normalize_treat_flavor(&patch.treat_flavor);
-
-        let should_cancel_stage = {
-            let s = state.settings.lock().unwrap();
-            should_cancel_handover_stage_on_settings_change(&s, &patch)
-        };
-        if should_cancel_stage {
-            handover_stage::cancel(&app);
-        }
 
         let (
             prev_autostart,
@@ -1958,12 +1915,7 @@ fn current_pet_rect_and_monitor(app: &AppHandle) -> Option<((i32, i32, i32, i32)
 
     let (px, py, pw, ph) = pet_rect?;
     let (px, py, pw, ph) = bubble_headroom::strip_headroom_rect(app, px, py, pw, ph);
-    let pet_rect = (
-        px,
-        py,
-        handover_stage::hit_width(app, sf, f64::from(pw)).round() as i32,
-        ph,
-    );
+    let pet_rect = (px, py, pw, ph);
     let monitor = main_win
         .current_monitor()
         .ok()
@@ -2617,79 +2569,6 @@ async fn close_context_menu(app: AppHandle) {
 }
 
 #[tauri::command]
-async fn open_tail_picker_from_menu(app: AppHandle) {
-    let _ = tauri::async_runtime::spawn_blocking(move || {
-        close_context_menu_inner(&app);
-        set_pet_visible(&app, true);
-        let _ = app.emit("kuro-open-tail-picker", ());
-    })
-    .await;
-}
-
-pub(crate) fn trigger_treat_feed_internal(app: &AppHandle, flavor: Option<String>) {
-    close_context_menu_inner(app);
-    let state = app.state::<AppState>();
-    let resolved_flavor = {
-        let mut s = state.settings.lock().unwrap();
-        if s.cat_breed == "dafeiyu" {
-            state.treat_active.store(false, Ordering::Relaxed);
-            return;
-        }
-        if let Some(f) = flavor {
-            s.treat_flavor = config::normalize_treat_flavor(&f);
-            save_settings(&s);
-            let _ = app.emit("kuro-settings", s.clone());
-        }
-        s.treat_flavor.clone()
-    };
-    if !state.paused_guard.load(Ordering::Relaxed) {
-        set_pet_visible(app, true);
-    }
-    handover_stage::cancel(app);
-    state.treat_active.store(true, Ordering::Relaxed);
-    let _ = app.emit(
-        "kuro-treat-feed",
-        serde_json::json!({ "action": "start", "flavor": resolved_flavor }),
-    );
-}
-
-#[tauri::command]
-async fn start_treat_feed_from_menu(app: AppHandle, flavor: Option<String>) {
-    let _ = tauri::async_runtime::spawn_blocking(move || {
-        trigger_treat_feed_internal(&app, flavor);
-    })
-    .await;
-}
-
-#[tauri::command]
-fn set_treat_active(state: State<'_, AppState>, active: bool) {
-    state.treat_active.store(active, Ordering::Relaxed);
-}
-
-#[tauri::command]
-async fn record_treat_fed(
-    app: AppHandle,
-    flavor: Option<String>,
-) -> Result<AppSettings, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<AppState>();
-        let updated = {
-            let mut s = state.settings.lock().unwrap();
-            if let Some(f) = flavor {
-                s.treat_flavor = config::normalize_treat_flavor(&f);
-            }
-            s.treat_fed_count = s.treat_fed_count.saturating_add(1);
-            s.clone()
-        };
-        save_settings(&updated);
-        let _ = app.emit("kuro-settings", updated.clone());
-        updated
-    })
-    .await
-    .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 async fn preview_scale(app: AppHandle, scale: f64) {
     let clamped = scale.clamp(0.20, 1.50);
     let _ = app.emit("kuro-scale-preview", clamped);
@@ -2741,7 +2620,6 @@ async fn trigger_pet_emotion(app: AppHandle, emotion: String) {
     let clean = match emotion.trim().to_ascii_lowercase().as_str() {
         "happy" | "pet" => "happy",
         "angry" | "cross" => "angry",
-        "boop" | "sneeze" => "boop",
         "chin" | "heart" | "hearts" => "chin",
         "dizzy" => "dizzy",
         "sleep" | "nap" => "sleep",
@@ -2761,39 +2639,6 @@ async fn trigger_pet_emotion(app: AppHandle, emotion: String) {
 #[tauri::command]
 fn set_menu_open(state: State<'_, AppState>, open: bool) {
     state.menu_open.store(open, Ordering::Relaxed);
-}
-
-#[tauri::command]
-fn set_tail_picker_bounds(state: State<'_, AppState>, bounds: Option<TailPickerBounds>) {
-    *state.tail_picker_bounds.lock().unwrap() = bounds;
-}
-
-#[tauri::command]
-async fn save_tail_picker_selection(
-    app: AppHandle,
-    key_ids: Vec<String>,
-) -> Result<AppSettings, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<AppState>();
-        let mut updated = {
-            let settings = state.settings.lock().unwrap();
-            settings.clone()
-        };
-        updated.tail_key_mode = "custom".to_string();
-        updated.tail_key_ids = normalize_tail_key_ids(&key_ids);
-        try_save_settings(&updated)
-            .map_err(|error| format!("保存自定义尾巴按键失败: {error}"))?;
-        {
-            let mut settings = state.settings.lock().unwrap();
-            settings.tail_key_mode = updated.tail_key_mode.clone();
-            settings.tail_key_ids = updated.tail_key_ids.clone();
-            updated = settings.clone();
-        }
-        let _ = app.emit("kuro-settings", updated.clone());
-        Ok(updated)
-    })
-    .await
-    .map_err(|e| e.to_string())?
 }
 
 #[cfg(windows)]
@@ -2872,7 +2717,6 @@ fn run_windows_native_drag(app: AppHandle, initial_cursor: Option<(i32, i32)>) -
     }
 
     WIN_FALLBACK_FINALIZED.store(false, Ordering::Release);
-    handover_stage::cancel(&app);
     let Some(win) = app.get_webview_window("main") else {
         WIN_NATIVE_DRAG_ACTIVE.store(false, Ordering::Release);
         return false;
@@ -3217,7 +3061,6 @@ fn run_macos_native_drag(app: AppHandle, initial_cursor_pts: Option<(f64, f64)>)
         MACOS_NATIVE_DRAG_ACTIVE.store(false, Ordering::Release);
         return true;
     }
-    handover_stage::cancel(&app);
     bubble_headroom::collapse(&app);
     let (dragging_flag, paused_guard, peek_edge_state, peek_preview_state) = {
         let state = app.state::<AppState>();
@@ -3381,9 +3224,6 @@ fn run_macos_native_drag(app: AppHandle, initial_cursor_pts: Option<(f64, f64)>)
 #[tauri::command]
 async fn set_dragging(app: AppHandle, dragging: bool) {
     let _ = tauri::async_runtime::spawn_blocking(move || {
-        if dragging {
-            handover_stage::cancel(&app);
-        }
         #[cfg(windows)]
         if !dragging && WIN_NATIVE_DRAG_ACTIVE.load(Ordering::Acquire) {
             return;
@@ -3414,7 +3254,6 @@ fn clear_peek_state(app: &AppHandle) {
 #[tauri::command]
 async fn set_peek_edge(app: AppHandle, edge: String) {
     let _ = tauri::async_runtime::spawn_blocking(move || {
-        handover_stage::cancel(&app);
         let clean = match edge.as_str() {
             "left" | "right" => edge,
             _ => "none".to_string(),
@@ -3977,7 +3816,6 @@ fn run_linux_x11_native_drag(app: AppHandle) -> bool {
 
 #[tauri::command]
 async fn start_pet_drag(app: AppHandle) -> bool {
-    handover_stage::cancel(&app);
     #[cfg(windows)]
     {
         tauri::async_runtime::spawn_blocking(move || run_windows_native_drag(app, None))
@@ -4432,12 +4270,11 @@ async fn quit_app(app: AppHandle) {
 }
 
 pub fn apply_breed_and_save(app: &AppHandle, breed: &str) {
-    handover_stage::cancel(app);
     let clean = sanitize_cat_id(breed);
     let normalized = if cat_exists(&clean) {
         clean
     } else {
-        "black".to_string()
+        config::default_cat_breed()
     };
     let state = app.state::<AppState>();
     let updated = {
@@ -4635,7 +4472,6 @@ pub fn apply_keyboard_layout_and_save(app: &AppHandle, layout: &str) {
 }
 
 pub fn apply_keyboard_orientation_and_save(app: &AppHandle, orientation: &str) {
-    handover_stage::cancel(app);
     let normalized = normalize_keyboard_orientation(orientation);
     let state = app.state::<AppState>();
     let updated = {
@@ -4647,22 +4483,8 @@ pub fn apply_keyboard_orientation_and_save(app: &AppHandle, orientation: &str) {
     let _ = app.emit("kuro-settings", updated);
 }
 
-pub fn apply_tail_key_mode_and_save(app: &AppHandle, mode: &str) {
-    handover_stage::cancel(app);
-    let normalized = normalize_tail_key_mode(mode);
-    let state = app.state::<AppState>();
-    let updated = {
-        let mut s = state.settings.lock().unwrap();
-        s.tail_key_mode = normalized;
-        save_settings(&s);
-        s.clone()
-    };
-    let _ = app.emit("kuro-settings", updated);
-}
-
 #[cfg(target_os = "macos")]
 pub fn reset_window_position(app: &AppHandle) {
-    handover_stage::cancel(app);
     bubble_headroom::collapse_for_resize(app);
     clear_peek_state(app);
     let handle = app.clone();
@@ -4689,7 +4511,6 @@ pub fn reset_window_position(app: &AppHandle) {
 
 #[cfg(not(target_os = "macos"))]
 pub fn reset_window_position(app: &AppHandle) {
-    handover_stage::cancel(app);
     bubble_headroom::collapse_for_resize(app);
     clear_peek_state(app);
     if let Some(win) = app.get_webview_window("main") {
@@ -6744,62 +6565,6 @@ fn is_over_interactive_silhouette(rx: f64, ry: f64, layout: &str, peek_edge: &st
     (over_cat || over_tail || over_desk, over_cat)
 }
 
-#[cfg(any(not(target_os = "linux"), test))]
-fn tail_picker_captures_cursor(
-    bounds: Option<TailPickerBounds>,
-    rx: f64,
-    ry: f64,
-    allow_keyboard: bool,
-) -> bool {
-    let Some(bounds) = bounds else {
-        return false;
-    };
-    let contains = |[left, top, right, bottom]: [f64; 4]| {
-        (left..=right).contains(&rx) && (top..=bottom).contains(&ry)
-    };
-    if contains(bounds.toolbar) || (allow_keyboard && contains(bounds.keyboard)) {
-        return true;
-    }
-
-    let [left, top, right, bottom] = bounds.close_button;
-    let radius_x = (right - left) * 0.5;
-    let radius_y = (bottom - top) * 0.5;
-    // The close button is circular in screen pixels, with separate radii in normalized space.
-    radius_x > 0.0
-        && radius_y > 0.0
-        && ((rx - left - radius_x) / radius_x).powi(2)
-            + ((ry - top - radius_y) / radius_y).powi(2)
-            <= 1.0
-}
-
-#[cfg(test)]
-mod tail_picker_hit_tests {
-    use super::{tail_picker_captures_cursor, TailPickerBounds};
-
-    #[test]
-    fn captures_picker_controls_and_keyboard_only_while_open() {
-        let bounds = Some(TailPickerBounds {
-            toolbar: [0.05, 0.02, 0.95, 0.16],
-            keyboard: [0.13, 0.65, 0.95, 0.91],
-            close_button: [0.96, 0.08, 0.995, 0.16],
-        });
-        assert!(tail_picker_captures_cursor(bounds, 0.87, 0.05, false));
-        assert!(tail_picker_captures_cursor(bounds, 0.5, 0.8, true));
-        assert!(tail_picker_captures_cursor(bounds, 0.9775, 0.12, true));
-        assert!(tail_picker_captures_cursor(bounds, 0.9775, 0.12, false));
-        assert!(tail_picker_captures_cursor(bounds, 0.9775, 0.152, false));
-        assert!(!tail_picker_captures_cursor(bounds, 0.961, 0.081, true));
-        assert!(!tail_picker_captures_cursor(bounds, 0.955, 0.12, true));
-        assert!(!tail_picker_captures_cursor(bounds, 0.5, 0.8, false));
-        assert!(!tail_picker_captures_cursor(bounds, 0.99, 0.05, true));
-        assert!(!tail_picker_captures_cursor(bounds, 0.10, 0.89, true));
-        assert!(!tail_picker_captures_cursor(bounds, 0.5, 0.45, true));
-        assert!(!tail_picker_captures_cursor(None, 0.87, 0.05, false));
-        assert!(!tail_picker_captures_cursor(None, 0.5, 0.8, true));
-        assert!(!tail_picker_captures_cursor(None, 0.9775, 0.12, false));
-    }
-}
-
 /// Ensures the top update/unlock toast pill (up to ~54px tall including top margin)
 /// remains clickable even when the pet window is scaled down to 20%-36%.
 pub(crate) fn banner_hit_ry_limit(win_log_h: f64) -> f64 {
@@ -6892,9 +6657,7 @@ fn start_hit_test_loop(
     update_banner_open: Arc<AtomicBool>,
     paused_guard: Arc<AtomicBool>,
 ) {
-    let tail_picker_bounds = app.state::<AppState>().tail_picker_bounds.clone();
     let peek_edge_state = app.state::<AppState>().peek_edge.clone();
-    let treat_active = app.state::<AppState>().treat_active.clone();
     std::thread::spawn(move || {
         #[cfg(not(target_os = "linux"))]
         let mut last_ignore: Option<bool> = None;
@@ -7183,7 +6946,7 @@ fn start_hit_test_loop(
                             "98" => "98",
                             _ => "65",
                         };
-                        let use_2d = s.render_mode == "2d" || s.cat_breed == "dafeiyu";
+                        let use_2d = true;
                         (
                             s.click_through_locked,
                             layout,
@@ -7194,8 +6957,6 @@ fn start_hit_test_loop(
                     let effective_locked_l = locked_l && !input_hook::is_alt_pressed();
                     let is_drag_l = dragging.load(Ordering::Relaxed);
                     let is_banner_l = update_banner_open.load(Ordering::Relaxed);
-                    let is_treat_l = treat_active.load(Ordering::Relaxed);
-                    let picker_l = *tail_picker_bounds.lock().unwrap();
                     let peek_l: &'static str = peek_edge_state
                         .lock()
                         .map(|g| match g.as_str() {
@@ -7219,54 +6980,16 @@ fn start_hit_test_loop(
                         .round()
                         .clamp(0.0, f64::from((win_log_w - 1).max(0)))
                         as i32;
-                    let ins_phys = bubble_headroom::sanitize_insets_for_window(
-                        bubble_headroom::insets_phys(&app),
-                        f64::from(raw_w.max(1)),
-                        f64::from(raw_h.max(1)),
-                    );
-                    let base_stage_phys_w =
-                        (f64::from(raw_w.max(1)) - f64::from(ins_phys.left + ins_phys.right))
-                            .max(1.0);
-                    let hit_stage_phys_w = handover_stage::hit_width(&app, sf, base_stage_phys_w);
-                    let handover_right_log = ((base_stage_phys_w - hit_stage_phys_w) / sf)
-                        .round()
-                        .max(0.0) as i32;
-                    let bubble_right_log = ins_log
+                    let right_offset_log = ins_log
                         .right
                         .round()
                         .clamp(0.0, f64::from((win_log_w - 1 - left_offset_log).max(0)))
                         as i32;
-                    let right_offset_log = (bubble_right_log + handover_right_log)
-                        .clamp(0, (win_log_w - 1 - left_offset_log).max(0));
-                    let stage_log_w = (win_log_w - left_offset_log - right_offset_log).max(1);
-                    let stage_log_h = (win_log_h - top_offset_log).max(1);
-                    let shift_rect = |r: (i32, i32, i32, i32)| {
-                        (r.0 + left_offset_log, r.1 + top_offset_log, r.2, r.3)
-                    };
-                    let picker_rects = picker_l.map(|b| {
-                        [
-                            shift_rect(linux_webview::norm_box_to_logical_rect(
-                                b.toolbar,
-                                stage_log_w,
-                                stage_log_h,
-                            )),
-                            shift_rect(linux_webview::norm_box_to_logical_rect(
-                                b.keyboard,
-                                stage_log_w,
-                                stage_log_h,
-                            )),
-                            shift_rect(linux_webview::norm_box_to_logical_rect(
-                                b.close_button,
-                                stage_log_w,
-                                stage_log_h,
-                            )),
-                        ]
-                    });
                     let spec = linux_webview::LinuxInputRegionSpec {
                         win_log_w,
                         win_log_h,
-                        full_capture: is_drag_l || is_treat_l,
-                        locked: effective_locked_l && !is_treat_l,
+                        full_capture: is_drag_l,
+                        locked: effective_locked_l,
                         layout: layout_l,
                         scale_millis: (scale_l * 1000.0).round() as u16,
                         peek_edge: peek_l,
@@ -7275,7 +6998,7 @@ fn start_hit_test_loop(
                         left_offset_log,
                         right_offset_log,
                         is_2d_stage: is_2d_stage_l,
-                        picker_rects,
+                        picker_rects: None,
                     };
                     if last_linux_region_spec.as_ref() != Some(&spec) {
                         let shape = linux_webview::build_linux_input_region_shape(&spec);
@@ -7315,8 +7038,8 @@ fn start_hit_test_loop(
                     (pos.x, pos.y, size.width.max(1) as f64, size.height.max(1) as f64)
                 }
             };
-            // The transparent handover stage and top/left/right bubble headroom aprons must not
-            // stretch the original hit silhouettes or capture desktop clicks above/beside the cat.
+            // Top/left/right bubble headroom aprons must not
+            // stretch the original hit silhouettes or capture desktop clicks above/beside the pet.
             let ins = bubble_headroom::sanitize_insets_for_window(
                 bubble_headroom::insets_phys(&app),
                 w,
@@ -7324,11 +7047,7 @@ fn start_hit_test_loop(
             );
             let pet_x = win_x + ins.left;
             let pet_y = win_y + ins.top;
-            let w = handover_stage::hit_width(
-                &app,
-                sf,
-                (w - f64::from(ins.left + ins.right)).max(1.0),
-            );
+            let w = (w - f64::from(ins.left + ins.right)).max(1.0);
             let h = (h - f64::from(ins.top)).max(1.0);
             let rx = (cx - pet_x) as f64 / w;
             let ry = (cy - pet_y) as f64 / h;
@@ -7340,7 +7059,7 @@ fn start_hit_test_loop(
                     "98" => "98",
                     _ => "65",
                 };
-                let use_2d = is_win7_ulw || s.render_mode == "2d" || s.cat_breed == "dafeiyu";
+                let use_2d = true;
                 (
                     s.click_through_locked,
                     s.always_on_top,
@@ -7356,7 +7075,6 @@ fn start_hit_test_loop(
             let _ = yield_on_fullscreen;
 
             let is_menu = menu_open.load(Ordering::Relaxed);
-            let picker_bounds = *tail_picker_bounds.lock().unwrap();
             #[cfg(windows)]
             let is_drag =
                 dragging.load(Ordering::Acquire) || WIN_NATIVE_DRAG_ACTIVE.load(Ordering::Acquire);
@@ -7367,8 +7085,6 @@ fn start_hit_test_loop(
             let is_drag = dragging.load(Ordering::Relaxed);
             #[cfg(not(target_os = "linux"))]
             let is_banner = update_banner_open.load(Ordering::Relaxed);
-            #[cfg(not(target_os = "linux"))]
-            let is_treat = treat_active.load(Ordering::Relaxed);
 
             // Continuous ADR-0096-style Windows Z-order guard with #40 yield & D3D exclusive safety:
             // - Always yields safely below true Direct3D/Vulkan exclusive-fullscreen games
@@ -7381,7 +7097,7 @@ fn start_hit_test_loop(
             // - Throttles `EnumWindows` and strictly caps per-HWND `SetWindowPos(HWND_TOPMOST)`
             //   retries during active borderless games / heavy GPU apps to prevent Z-order fighting.
             #[cfg(windows)]
-            if always_on_top && !is_menu && picker_bounds.is_none() && !is_drag {
+            if always_on_top && !is_menu && !is_drag {
                 let fg_raw = win_foreground_hwnd();
                 let fg_id = fg_raw as isize;
                 zorder_guard.on_foreground_observed(fg_id);
@@ -7602,7 +7318,7 @@ fn start_hit_test_loop(
             // temporarily drop from `NSStatusWindowLevel` to `NSNormalWindowLevel` while a Remote
             // Desktop client or fullscreen game is frontmost, then restore promptly.
             #[cfg(target_os = "macos")]
-            if always_on_top && !is_menu && picker_bounds.is_none() && !is_drag {
+            if always_on_top && !is_menu && !is_drag {
                 if unix_last_rdp_check.elapsed() >= Duration::from_millis(450) {
                     unix_last_rdp_check = Instant::now();
                     let should_yield = macos_window::frontmost_is_remote_desktop()
@@ -7620,7 +7336,7 @@ fn start_hit_test_loop(
             // beneath fullscreen Remote Desktop sessions, active fullscreen games (enabling
             // compositor unredirect / direct scanout), or any fullscreen app when opted in.
             #[cfg(target_os = "linux")]
-            if always_on_top && !is_menu && picker_bounds.is_none() && !is_drag {
+            if always_on_top && !is_menu && !is_drag {
                 if unix_last_rdp_check.elapsed() >= Duration::from_millis(450) {
                     unix_last_rdp_check = Instant::now();
                     let should_yield = input_hook::linux_hook::query_active_window_fullscreen_wm_class()
@@ -7691,10 +7407,6 @@ fn start_hit_test_loop(
 
             #[cfg(not(target_os = "linux"))]
             let over_banner = is_banner && inside && ry <= banner_hit_ry_limit(win_log_h);
-            // The picker lives inside the pet window, unlike the separate side menu.
-            #[cfg(not(target_os = "linux"))]
-            let over_tail_picker =
-                inside && tail_picker_captures_cursor(picker_bounds, rx, ry, !is_win7_ulw);
 
             // Windows unfocused / swallowed-mousedown drag fallback (#87, #26):
             // 1. Keep `WS_EX_TRANSPARENT` cleared while the user is holding the primary button
@@ -7713,8 +7425,6 @@ fn start_hit_test_loop(
                     || effective_locked
                     || is_menu
                     || is_banner
-                    || is_treat
-                    || picker_bounds.is_some()
                 {
                     win_press_start = None;
                 } else if !win_lbtn_was_down && lbtn {
@@ -7780,7 +7490,7 @@ fn start_hit_test_loop(
             let win_drag_armed = false;
 
             #[cfg(not(target_os = "linux"))]
-            let should_ignore = if is_drag || win_drag_armed || over_banner || over_tail_picker || is_treat {
+            let should_ignore = if is_drag || win_drag_armed || over_banner {
                 false
             } else if effective_locked {
                 true
@@ -7844,7 +7554,7 @@ fn start_hit_test_loop(
             #[cfg(target_os = "macos")]
             {
                 let lbtn = input_hook::macos_hook::is_left_mouse_down();
-                if is_drag || effective_locked || is_menu || is_banner || is_treat || picker_bounds.is_some() {
+                if is_drag || effective_locked || is_menu || is_banner {
                     mac_press_start = None;
                 } else if !mac_lbtn_was_down && lbtn {
                     mac_press_start = if over_interactive {
@@ -7947,7 +7657,6 @@ fn start_hit_test_loop(
             } else if near_window
                 || is_drag
                 || is_menu
-                || picker_bounds.is_some()
                 || alt_override
             {
                 25
@@ -8860,13 +8569,11 @@ pub fn run() {
     let paused_for_setup = paused_guard.clone();
 
     let run_result = tauri::Builder::default()
-        .manage(handover_stage::HandoverStage::default())
         .manage(bubble_headroom::BubbleHeadroom::default())
         .manage(AppState {
             settings: settings_arc,
             menu_open,
             menu_anchor_tray: Arc::new(AtomicBool::new(false)),
-            tail_picker_bounds: Arc::new(Mutex::new(None)),
             menu_creating,
             live_creating: Arc::new(AtomicBool::new(false)),
             menu_close_gen: Arc::new(AtomicU64::new(0)),
@@ -8875,13 +8582,11 @@ pub fn run() {
             dragging,
             mcp_enabled,
             update_banner_open,
-            treat_active: Arc::new(AtomicBool::new(false)),
             paused_guard,
             peek_edge: Arc::new(Mutex::new("none".to_string())),
             peek_preview_edge: Arc::new(Mutex::new("none".to_string())),
         })
         .setup(move |app| {
-            handover_stage::init_main_thread();
             bubble_headroom::init_main_thread();
             let handle = app.handle().clone();
             let _ = APP_HANDLE_FOR_SHUTDOWN.set(handle.clone());
@@ -8902,7 +8607,6 @@ pub fn run() {
                         }
                         #[cfg(not(target_os = "macos"))]
                         let _ = scale_factor;
-                        handover_stage::dpi_changed(&stage_handle);
                         bubble_headroom::dpi_changed(&stage_handle);
                     }
                     #[cfg(target_os = "macos")]
@@ -9258,7 +8962,6 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            obs::load_local_whale_avatar,
             get_settings,
             trackpad_unavailable,
             get_resolved_locale,
@@ -9287,16 +8990,10 @@ pub fn run() {
             get_display_selector_state,
             select_display_from_menu,
             close_live_capture_window,
-            open_tail_picker_from_menu,
-            start_treat_feed_from_menu,
-            set_treat_active,
-            record_treat_fed,
             preview_scale,
             preview_opacity,
             preview_sound_volume,
             set_menu_open,
-            set_tail_picker_bounds,
-            save_tail_picker_selection,
             set_dragging,
             set_peek_edge,
             sync_peek_edge_after_drag,
@@ -9313,8 +9010,6 @@ pub fn run() {
             check_for_update,
             install_update,
             open_release_page,
-            handover_stage::begin_handover_stage,
-            handover_stage::end_handover_stage,
             bubble_headroom::set_agent_bubble_headroom,
             get_pause_hotkey_status,
             quit_app,
@@ -10086,41 +9781,6 @@ mod side_menu_layout_tests {
         let json = serde_json::to_string(&s).expect("serialize settings");
         let parsed: crate::config::AppSettings = serde_json::from_str(&json).expect("deserialize settings");
         assert!(parsed.click_through_locked, "clickThroughLocked must round-trip as true");
-    }
-
-    #[test]
-    fn should_cancel_handover_stage_preserves_pure_cast_breed_switch() {
-        let mut base = crate::config::AppSettings::default();
-        base.cat_breed = "black".to_string();
-        base.render_mode = "3d".to_string();
-        base.lao_wu_handover = true;
-
-        // Identical settings never cancel an active handover stage.
-        assert!(!super::should_cancel_handover_stage_on_settings_change(&base, &base));
-
-        // Pure 3D cast breed switch keeps the expanded desktop stage open for reuse/coalescing.
-        let mut pure_switch = base.clone();
-        pure_switch.cat_breed = "calico".to_string();
-        assert!(!super::should_cancel_handover_stage_on_settings_change(&base, &pure_switch));
-
-        // Switching into or out of 2D-only dafeiyu MUST cancel the stage.
-        let mut to_dafeiyu = base.clone();
-        to_dafeiyu.cat_breed = "dafeiyu".to_string();
-        assert!(super::should_cancel_handover_stage_on_settings_change(&base, &to_dafeiyu));
-        assert!(super::should_cancel_handover_stage_on_settings_change(&to_dafeiyu, &base));
-
-        // Changing scale, layout, render_mode, or disabling lao_wu_handover MUST cancel the stage.
-        let mut scaled = pure_switch.clone();
-        scaled.scale = 1.25;
-        assert!(super::should_cancel_handover_stage_on_settings_change(&base, &scaled));
-
-        let mut mode_2d = pure_switch.clone();
-        mode_2d.render_mode = "2d".to_string();
-        assert!(super::should_cancel_handover_stage_on_settings_change(&base, &mode_2d));
-
-        let mut handover_off = pure_switch.clone();
-        handover_off.lao_wu_handover = false;
-        assert!(super::should_cancel_handover_stage_on_settings_change(&base, &handover_off));
     }
 
     #[cfg(any(windows, test))]

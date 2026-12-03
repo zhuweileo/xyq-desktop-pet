@@ -9,7 +9,7 @@
     <div id="context-menu" class="context-menu floating-side-menu tab-menu-layout scheme-a-menu">
       <!-- Top Bar -->
       <div class="menu-header-row">
-        <div class="menu-header" id="menu-header">🐈‍⬛ KuroCat 小黑猫</div>
+        <div class="menu-header" id="menu-header">⚔️ 梦幻桌宠 · 剑侠客</div>
         <div class="menu-header-actions">
           <button
             class="header-icon-btn hidden"
@@ -131,23 +131,12 @@
               >
                 <span class="card-title-group">
                   <span class="card-title" data-i18n="menu.section_breed">角色外观</span>
-                  <span class="breed-count-badge" id="breed-count">7</span>
+                  <span class="breed-count-badge" id="breed-count">2</span>
                   <span class="breed-active-preview hidden" id="breed-active-preview"></span>
                   <svg class="breed-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 9l6 6 6-6"></path>
                   </svg>
                 </span>
-              </button>
-              <button
-                class="handover-switch"
-                data-action="toggle-switch-animation"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                id="sw-switch-animation"
-              >
-                <span data-i18n="menu.toggle_switch_animation">老吴换班</span>
-                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
               </button>
             </div>
             <div class="breed-chips" id="breed-pills"></div>
@@ -209,99 +198,7 @@
             </div>
           </section>
 
-          <!-- Card 3: Style & Visual Engine (Single-row inline controls) -->
-          <section class="menu-card" id="style-card">
-            <div class="card-head">
-              <span class="card-title" data-i18n="menu.section_style">装扮与画面</span>
-            </div>
-
-            <div class="setting-row" id="render-mode-row">
-              <span class="setting-label" data-i18n="menu.render_mode_short">渲染模式</span>
-              <div class="seg-control seg-2">
-                <button
-                  class="seg-btn active"
-                  data-rendermode="3d"
-                  data-i18n="menu.render_3d_short"
-                  data-i18n-title="menu.render_3d_title"
-                  type="button"
-                  title="Three.js 真 3D 体积光影手办"
-                >3D 立体</button>
-                <button
-                  class="seg-btn"
-                  data-rendermode="2d"
-                  data-i18n="menu.render_2d_short"
-                  data-i18n-title="menu.render_2d_title"
-                  type="button"
-                  title="经典 2D 矢量手绘，极简省电"
-                >2D 经典</button>
-              </div>
-            </div>
-
-            <div class="setting-row" id="collar-row">
-              <span class="setting-label" data-i18n="menu.collar_short">项圈铃铛</span>
-              <div class="collar-swatches" role="radiogroup" aria-label="Collar color">
-                <button class="collar-swatch swatch-none active" data-collar="none" data-i18n-title="menu.collar_none" title="无" aria-label="None" type="button"></button>
-                <button class="collar-swatch swatch-red" data-collar="red" data-i18n-title="menu.collar_red" title="红" aria-label="Red" type="button"></button>
-                <button class="collar-swatch swatch-blue" data-collar="blue" data-i18n-title="menu.collar_blue" title="蓝" aria-label="Blue" type="button"></button>
-                <button class="collar-swatch swatch-pink" data-collar="pink" data-i18n-title="menu.collar_pink" title="粉" aria-label="Pink" type="button"></button>
-                <button class="collar-swatch swatch-green" data-collar="green" data-i18n-title="menu.collar_green" title="绿" aria-label="Green" type="button"></button>
-              </div>
-            </div>
-
-            <div class="setting-row" id="nametag-row">
-              <label class="setting-label" for="nametag-enabled" data-i18n="menu.nametag_short">小鱼猫牌</label>
-              <div class="nametag-input-wrap">
-                <input
-                  id="nametag-input"
-                  class="nametag-input"
-                  type="text"
-                  size="1"
-                  maxlength="8"
-                  autocomplete="off"
-                  spellcheck="false"
-                  data-i18n-placeholder="menu.nametag_placeholder"
-                  placeholder="输入猫咪名字…"
-                  aria-label="Fish name tag"
-                />
-                <button
-                  id="nametag-clear-btn"
-                  class="nametag-clear-btn hidden"
-                  type="button"
-                  data-i18n-title="menu.nametag_clear_title"
-                  title="清除猫牌名字"
-                  aria-label="Clear"
-                >×</button>
-              </div>
-              <span class="nametag-switch">
-                <input id="nametag-enabled" type="checkbox" role="switch" checked />
-                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-              </span>
-            </div>
-
-            <div class="setting-row hidden" id="nametag-mat-row">
-              <span class="setting-label" data-i18n="menu.nametag_material_short">鱼牌质感</span>
-              <div class="nametag-mat-swatches" role="radiogroup" aria-label="Fish tag finish">
-                <button class="tag-mat-swatch mat-silver active" data-tagmat="silver" title="拉丝钛银" aria-label="Silver" type="button"></button>
-                <button class="tag-mat-swatch mat-gold" data-tagmat="gold" title="香槟雾金" aria-label="Gold" type="button"></button>
-                <button class="tag-mat-swatch mat-rose" data-tagmat="rose" title="玫瑰金" aria-label="Rose gold" type="button"></button>
-                <button class="tag-mat-swatch mat-cobalt" data-tagmat="cobalt" title="宝石蓝" aria-label="Cobalt blue" type="button"></button>
-                <button class="tag-mat-swatch mat-obsidian" data-tagmat="obsidian" title="黑钛" aria-label="Obsidian" type="button"></button>
-                <button class="tag-mat-swatch mat-cream" data-tagmat="cream" title="奶油滴胶" aria-label="Cream enamel" type="button"></button>
-                <button class="tag-mat-swatch mat-crimson" data-tagmat="crimson" title="朱砂烤漆" aria-label="Crimson enamel" type="button"></button>
-              </div>
-            </div>
-
-            <div class="setting-row" id="headphone-row">
-              <span class="setting-label" data-i18n="menu.headphone_short">电竞耳机</span>
-              <div class="seg-control seg-3">
-                <button class="seg-btn active" data-headphonemode="off" data-i18n="menu.headphone_off" type="button">关闭</button>
-                <button class="seg-btn" data-headphonemode="auto" data-i18n="menu.headphone_auto_short" type="button">自动</button>
-                <button class="seg-btn" data-headphonemode="on" data-i18n="menu.headphone_on_short" type="button">常戴</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- Card 4: Sound Volume, Mute & Typing SFX (visible on Tab 1 for all pets) -->
+          <!-- Card 3: Sound Volume, Mute & Typing SFX (visible on Tab 1 for all characters) -->
           <section class="menu-card menu-card-sliders" id="typing-sound-card">
             <div class="card-head">
               <div class="volume-head-left">
@@ -416,8 +313,8 @@
               title="展开 / 折叠"
             >
               <span class="card-title-group">
-                <span class="card-title" data-i18n="menu.section_peripherals_tail">外设与尾巴</span>
-                <span class="section-summary-pill" id="peripherals-summary-pill">智能第三只手</span>
+                <span class="card-title" data-i18n="menu.section_peripherals_tail">外设与手柄</span>
+                <span class="section-summary-pill" id="peripherals-summary-pill">鼠标</span>
               </span>
               <span class="card-head-right">
                 <svg class="section-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -452,117 +349,10 @@
                   <button class="seg-btn" data-gamepadmode="on" data-i18n="menu.gamepad_on_short" type="button">常开</button>
                 </div>
               </div>
-
-              <div class="card-divider"></div>
-
-              <div class="tail-section">
-                <div class="card-head">
-                  <span class="setting-label" data-i18n="menu.tail_label">尾巴拍键模式</span>
-                  <span class="tail-mode-badge" id="tail-mode-badge">智能第三只手</span>
-                </div>
-                <div class="seg-control seg-4">
-                  <button class="seg-btn active" data-tailmode="smart" data-i18n="menu.tail_smart" type="button">智能</button>
-                  <button class="seg-btn" data-tailmode="custom" data-i18n="menu.tail_custom" type="button">自定义</button>
-                  <button class="seg-btn" data-tailmode="edge" data-i18n="menu.tail_edge" type="button">边缘</button>
-                  <button class="seg-btn" data-tailmode="off" data-i18n="menu.tail_off" type="button">关闭</button>
-                </div>
-                <button class="tail-pick-trigger hidden" data-action="open-tail-picker" id="btn-open-tail-picker" type="button">
-                  <span data-i18n="menu.tail_pick_btn">🐾 在键盘上点选尾巴按键</span>
-                  <span class="menu-hint" id="tail-keys-count">4 键</span>
-                </button>
-              </div>
             </div>
           </section>
 
-          <!-- Card 3: Feed Cat Treat (Compact interactive card with illustrated flavor selector) -->
-          <section class="menu-card treat-card" id="treat-card">
-            <div class="card-head">
-              <span class="card-title-group">
-                <span class="card-title" data-i18n="menu.section_treat">投喂猫条</span>
-              </span>
-              <span class="treat-fed-badge hidden" id="treat-fed-badge"></span>
-            </div>
-            <div class="treat-flavor-grid" role="radiogroup" aria-label="Treat flavor">
-              <button
-                class="treat-flavor-card active"
-                data-treatflavor="tuna"
-                type="button"
-                role="radio"
-                aria-checked="true"
-                data-i18n-title="menu.treat_flavor_tuna"
-                title="金枪鱼"
-              >
-                <svg class="treat-flavor-art" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-                  <path d="M5.2 11.2C7.4 6.6 13.4 4.8 19.6 7.3C21.1 7.9 22.3 9.1 23.1 10.6C24.4 9.5 25.8 8.2 26.8 7.5C26.2 9.4 25.9 10.6 25.9 11.5C25.9 12.5 26.2 13.7 26.8 15.6C25.6 14.8 24.3 13.6 23.1 12.5C21.8 14.9 18.8 16.9 14.2 16.9C10.1 16.9 6.8 14.8 5.2 11.2Z" fill="#C84E57" stroke="#F6DDD9" stroke-width="0.9" stroke-linejoin="round"/>
-                  <path d="M7.6 12.6C10.4 14.9 15.8 15.6 20.5 13.1C18.4 15.4 15.3 16.2 12.2 15.8C9.9 15.5 8.4 14.2 7.6 12.6Z" fill="#F5EFE4" opacity="0.92"/>
-                  <path d="M13.5 6.3L16.8 3.9L17.4 6.6Z" fill="#9E353D"/>
-                  <path d="M12.4 11.4C14.2 10.9 16 11.2 17.5 12" stroke="#F3C7CA" stroke-width="1" stroke-linecap="round"/>
-                  <circle cx="9.4" cy="10.2" r="1.25" fill="#1B1D22"/>
-                  <circle cx="9.05" cy="9.85" r="0.45" fill="#FFFFFF"/>
-                </svg>
-                <span class="treat-flavor-label" data-i18n="menu.treat_flavor_tuna">金枪鱼</span>
-              </button>
-              <button
-                class="treat-flavor-card"
-                data-treatflavor="chicken"
-                type="button"
-                role="radio"
-                aria-checked="false"
-                data-i18n-title="menu.treat_flavor_chicken"
-                title="鲜鸡肉"
-              >
-                <svg class="treat-flavor-art" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-                  <path d="M18.6 14.6L22.6 17.2C23.5 17.7 24.6 17.3 24.8 16.3C25 15.6 24.6 15 24 14.7C24.8 14.6 25.4 13.9 25.3 13C25.2 12.1 24.3 11.6 23.4 11.9L19.6 12.6Z" fill="#F7F1E5" stroke="#D5C7B2" stroke-width="0.85" stroke-linejoin="round"/>
-                  <path d="M5.4 9.7C5.4 6.1 8.6 3.8 12.7 4.2C16.7 4.6 19.7 7.6 20.4 11.1C20.8 13.1 20.1 14.8 18.6 15.5C16.9 16.3 14.7 15.8 12.1 15.1C8.3 14.1 5.4 12.9 5.4 9.7Z" fill="#D48B3E" stroke="#F5DEC0" stroke-width="0.9"/>
-                  <path d="M8.5 7.4C10.3 6.2 12.9 6.1 15 7.1" stroke="#FAE7C8" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>
-                  <path d="M7.6 11.8C10.2 13.3 14.3 14.5 17.9 14.2" stroke="#9B5B1E" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
-                </svg>
-                <span class="treat-flavor-label" data-i18n="menu.treat_flavor_chicken">鲜鸡肉</span>
-              </button>
-              <button
-                class="treat-flavor-card"
-                data-treatflavor="salmon"
-                type="button"
-                role="radio"
-                aria-checked="false"
-                data-i18n-title="menu.treat_flavor_salmon"
-                title="三文鱼"
-              >
-                <svg class="treat-flavor-art" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-                  <path d="M4.2 13.8C4.8 9.2 8.9 5.6 15.6 5.1C19.8 4.8 23.1 6.3 24.3 9.2C25 10.9 24.4 13.2 22.8 14.6C20.2 16.9 15.1 17.6 9.8 17.1C6.2 16.8 3.9 15.8 4.2 13.8Z" fill="#D97C71" stroke="#FADCD5" stroke-width="0.9"/>
-                  <path d="M8.6 7.4C10.3 9.5 10.7 13.1 9.6 16.3" stroke="#FCEBE3" stroke-width="1.45" stroke-linecap="round" opacity="0.92"/>
-                  <path d="M13.8 5.9C15.6 8.5 16 12.7 14.9 16.6" stroke="#FCEBE3" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
-                  <path d="M19.1 6.4C20.6 8.9 20.9 12.1 20 15.3" stroke="#FCEBE3" stroke-width="1.35" stroke-linecap="round" opacity="0.88"/>
-                  <path d="M5.2 14.2C8.8 15.9 16.5 16.3 22.3 13.7" stroke="#A64E45" stroke-width="1.05" stroke-linecap="round" opacity="0.6"/>
-                </svg>
-                <span class="treat-flavor-label" data-i18n="menu.treat_flavor_salmon">三文鱼</span>
-              </button>
-              <button
-                class="treat-flavor-card"
-                data-treatflavor="bonito"
-                type="button"
-                role="radio"
-                aria-checked="false"
-                data-i18n-title="menu.treat_flavor_bonito"
-                title="海盐鲣鱼"
-              >
-                <svg class="treat-flavor-art" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-                  <path d="M4.8 10.3C6.8 6.4 12.2 4.7 18.2 6.7C19.8 7.2 21.1 8.2 22 9.5C23.3 8.4 24.7 7.3 25.8 6.6C25.2 8.4 24.9 9.5 24.9 10.4C24.9 11.3 25.2 12.5 25.8 14.2C24.5 13.5 23.2 12.4 22 11.3C20.5 13.5 17.3 15.1 13.2 15.1C9.2 15.1 6.2 13.4 4.8 10.3Z" fill="#5283A8" stroke="#D5E7F5" stroke-width="0.9" stroke-linejoin="round"/>
-                  <path d="M7.5 11.8C10.5 13.7 15.4 14.1 19.6 12C17.8 13.9 14.9 14.6 11.9 14.3C9.6 14 8.2 13 7.5 11.8Z" fill="#EEF3F6" opacity="0.92"/>
-                  <path d="M12.6 6.4L13.5 8.8M15.4 6.5L16.3 9.1M18.1 7.2L18.8 9.4" stroke="#2D4E69" stroke-width="1.15" stroke-linecap="round"/>
-                  <circle cx="8.9" cy="9.4" r="1.15" fill="#1B1D22"/>
-                  <circle cx="8.6" cy="9.1" r="0.4" fill="#FFFFFF"/>
-                  <path d="M5.4 18.3C7.3 16.9 9.1 16.9 10.9 18.2C12.7 19.5 14.6 19.5 16.5 18.2C18.4 16.9 20.2 16.9 22.1 18.2" stroke="#8CBCE0" stroke-width="1.25" stroke-linecap="round"/>
-                </svg>
-                <span class="treat-flavor-label" data-i18n="menu.treat_flavor_bonito">海盐鲣鱼</span>
-              </button>
-            </div>
-            <button class="treat-feed-btn" data-action="feed-treat" id="btn-feed-treat" type="button">
-              <span data-i18n="menu.treat_feed_btn">🐟 喂一根猫条</span>
-            </button>
-          </section>
-
-          <!-- Card 4: Quick Expressions (Collapsible, default collapsed) -->
+          <!-- Card 3: Quick Expressions (Collapsible, default collapsed) -->
           <section class="menu-card collapsible-section is-collapsed" id="emotions-card" data-collapse-card="emotions">
             <button
               class="card-head section-collapse-head"
@@ -593,19 +383,15 @@
                   <span aria-hidden="true">💢</span>
                   <span data-i18n="menu.emotion_angry">生气</span>
                 </button>
-                <button class="emotion-btn" data-emotion="boop" data-hotkey="3" type="button">
-                  <span aria-hidden="true">🤧</span>
-                  <span data-i18n="menu.emotion_boop">戳鼻</span>
-                </button>
-                <button class="emotion-btn" data-emotion="chin" data-hotkey="4" type="button">
-                  <span aria-hidden="true">💛</span>
+                <button class="emotion-btn" data-emotion="chin" data-hotkey="3" type="button">
+                  <span aria-hidden="true">💖</span>
                   <span data-i18n="menu.emotion_chin">爱心</span>
                 </button>
-                <button class="emotion-btn" data-emotion="dizzy" data-hotkey="5" type="button">
+                <button class="emotion-btn" data-emotion="dizzy" data-hotkey="4" type="button">
                   <span aria-hidden="true">😵</span>
                   <span data-i18n="menu.emotion_dizzy">晃晕</span>
                 </button>
-                <button class="emotion-btn" data-emotion="sleep" data-hotkey="6" type="button">
+                <button class="emotion-btn" data-emotion="sleep" data-hotkey="5" type="button">
                   <span aria-hidden="true">💤</span>
                   <span data-i18n="menu.emotion_sleep">瞌睡</span>
                 </button>
@@ -613,7 +399,7 @@
               <button class="toggle-row sub-toggle-row" data-action="toggle-expression-hotkeys" type="button" role="switch" aria-checked="true" id="sw-emotion-hotkeys">
                 <span class="toggle-label-wrap">
                   <span class="toggle-label" data-i18n="menu.toggle_emotion_hotkeys">表情快捷键</span>
-                  <kbd class="kbd-chip" id="emotion-hotkeys-kbd">Alt+Shift+1~6</kbd>
+                  <kbd class="kbd-chip" id="emotion-hotkeys-kbd">Alt+Shift+1~5</kbd>
                 </span>
                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
               </button>
@@ -674,12 +460,7 @@
               </button>
 
               <button class="toggle-row" data-action="toggle-sound" type="button" role="switch" aria-checked="true" id="sw-sound">
-                <span class="toggle-label" data-i18n="menu.toggle_sound">摸头呼噜声</span>
-                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-              </button>
-
-              <button class="toggle-row" data-action="toggle-idle-purr" type="button" role="switch" aria-checked="false" id="sw-idle-purr">
-                <span class="toggle-label" data-i18n="menu.toggle_idle_purr">待机踩奶呼噜声</span>
+                <span class="toggle-label" data-i18n="menu.toggle_sound">互动与提醒音效</span>
                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
               </button>
 
@@ -898,7 +679,7 @@
                 <span class="toggle-label" data-i18n="menu.obs_hide_pet">仅 OBS 显示（隐藏桌面猫）</span>
                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
               </button>
-              <div class="live-guide-hint" id="obs-sync-hint" data-i18n="menu.obs_sync_hint">桌面撸猫/戳猫与 Alt+Shift+1~6 同步至 OBS</div>
+              <div class="live-guide-hint" id="obs-sync-hint" data-i18n="menu.obs_sync_hint">桌面撸猫/戳猫与 Alt+Shift+1~5 同步至 OBS</div>
             </div>
           </section>
 

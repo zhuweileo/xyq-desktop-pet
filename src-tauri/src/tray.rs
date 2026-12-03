@@ -3,7 +3,7 @@ use crate::config::AppSettings;
 use crate::i18n::{platform_click_through_key, t, tf};
 use crate::{
     apply_breed_and_save, apply_keyboard_layout_and_save, apply_keyboard_orientation_and_save,
-    apply_scale_and_save, apply_tail_key_mode_and_save, is_pet_visible, reset_window_position,
+    apply_scale_and_save, is_pet_visible, reset_window_position,
     set_pet_always_on_top, set_pet_visible, shutdown_pet_windows, AppState,
 };
 use std::sync::{Mutex, OnceLock};
@@ -14,13 +14,11 @@ use tauri::{AppHandle, Emitter, Listener, Manager, Wry};
 
 #[derive(Clone)]
 struct TrayCheckHandles {
-    feed_treat: MenuItem<Wry>,
     pause_guard: CheckMenuItem<Wry>,
     click_through: CheckMenuItem<Wry>,
     key_bubbles: CheckMenuItem<Wry>,
     privacy_guard: CheckMenuItem<Wry>,
     sound_toggle: CheckMenuItem<Wry>,
-    idle_purr_toggle: CheckMenuItem<Wry>,
     typing_sound_toggle: CheckMenuItem<Wry>,
     sound_muted: CheckMenuItem<Wry>,
     vol_100: CheckMenuItem<Wry>,
@@ -56,10 +54,6 @@ struct TrayCheckHandles {
     device_pad: CheckMenuItem<Wry>,
     kb_cat: CheckMenuItem<Wry>,
     kb_viewer: CheckMenuItem<Wry>,
-    tail_smart: CheckMenuItem<Wry>,
-    tail_custom: CheckMenuItem<Wry>,
-    tail_edge: CheckMenuItem<Wry>,
-    tail_off: CheckMenuItem<Wry>,
     fps_60: CheckMenuItem<Wry>,
     fps_30: CheckMenuItem<Wry>,
     lang_auto: CheckMenuItem<Wry>,
@@ -227,12 +221,10 @@ pub fn sync_checkmarks(s: &AppSettings) {
         .ok()
         .and_then(|guard| guard.clone());
     if let Some(h) = handles {
-        let _ = h.feed_treat.set_enabled(s.cat_breed != "dafeiyu");
         let _ = h.click_through.set_checked(s.click_through_locked);
         let _ = h.key_bubbles.set_checked(s.show_key_bubbles);
         let _ = h.privacy_guard.set_checked(s.privacy_password_guard);
         let _ = h.sound_toggle.set_checked(s.sound_enabled);
-        let _ = h.idle_purr_toggle.set_checked(s.idle_purr_enabled);
         let _ = h.typing_sound_toggle.set_checked(s.typing_sound_enabled);
         let effectively_muted = s.sound_muted || s.sound_volume <= 0.001;
         let _ = h.sound_muted.set_checked(effectively_muted);
@@ -282,10 +274,6 @@ pub fn sync_checkmarks(s: &AppSettings) {
         }
         let _ = h.kb_cat.set_checked(s.keyboard_orientation != "viewer");
         let _ = h.kb_viewer.set_checked(s.keyboard_orientation == "viewer");
-        let _ = h.tail_smart.set_checked(s.tail_key_mode == "smart");
-        let _ = h.tail_custom.set_checked(s.tail_key_mode == "custom");
-        let _ = h.tail_edge.set_checked(s.tail_key_mode == "edge");
-        let _ = h.tail_off.set_checked(s.tail_key_mode == "off");
         let _ = h.fps_30.set_checked(s.fps_cap == 30);
         let _ = h.fps_60.set_checked(s.fps_cap != 30);
         let _ = h.lang_auto.set_checked(s.language == "auto");
@@ -314,13 +302,6 @@ fn build_tray_menu(
     let display_menu = crate::macos_window::create_display_menu(app)?;
 
     let open_menu = MenuItem::with_id(app, "open_menu", t(lang, "tray.open_menu"), true, None::<&str>)?;
-    let feed_treat = MenuItem::with_id(
-        app,
-        "feed_treat",
-        t(lang, "tray.feed_treat"),
-        initial.cat_breed != "dafeiyu",
-        None::<&str>,
-    )?;
     let toggle_show = MenuItem::with_id(app, "toggle_show", t(lang, "tray.toggle_show"), true, None::<&str>)?;
     let pause_guard_label = if initial.pause_hotkey.is_empty() {
         t(lang, "tray.pause_guard")
@@ -376,14 +357,6 @@ fn build_tray_menu(
         t(lang, "tray.sound_toggle"),
         true,
         initial.sound_enabled,
-        None::<&str>,
-    )?;
-    let idle_purr_toggle = CheckMenuItem::with_id(
-        app,
-        "idle_purr_toggle",
-        t(lang, "tray.idle_purr_toggle"),
-        true,
-        initial.idle_purr_enabled,
         None::<&str>,
     )?;
     let typing_sound_toggle = CheckMenuItem::with_id(
@@ -595,26 +568,6 @@ fn build_tray_menu(
         (dm, dp)
     };
 
-    let tail_smart = CheckMenuItem::with_id(app, "tail_smart", t(lang, "tray.tail_smart"), true, initial.tail_key_mode == "smart", None::<&str>)?;
-    let tail_custom = CheckMenuItem::with_id(app, "tail_custom", t(lang, "tray.tail_custom"), true, initial.tail_key_mode == "custom", None::<&str>)?;
-    let tail_edge = CheckMenuItem::with_id(app, "tail_edge", t(lang, "tray.tail_edge"), true, initial.tail_key_mode == "edge", None::<&str>)?;
-    let tail_off = CheckMenuItem::with_id(app, "tail_off", t(lang, "tray.tail_off"), true, initial.tail_key_mode == "off", None::<&str>)?;
-    let tail_sep = PredefinedMenuItem::separator(app)?;
-    let tail_pick = MenuItem::with_id(app, "tail_pick_keys", t(lang, "tray.tail_pick"), true, None::<&str>)?;
-    let tail_menu = Submenu::with_items(
-        app,
-        t(lang, "tray.tail_menu"),
-        true,
-        &[
-            &tail_smart,
-            &tail_custom,
-            &tail_edge,
-            &tail_off,
-            &tail_sep,
-            &tail_pick,
-        ],
-    )?;
-
     let fps_60 = CheckMenuItem::with_id(app, "fps_60", t(lang, "tray.fps_60"), true, initial.fps_cap != 30, None::<&str>)?;
     let fps_30 = CheckMenuItem::with_id(app, "fps_30", t(lang, "tray.fps_30"), true, initial.fps_cap == 30, None::<&str>)?;
     let fps_menu = Submenu::with_items(app, t(lang, "tray.fps_menu"), true, &[&fps_60, &fps_30])?;
@@ -728,12 +681,10 @@ fn build_tray_menu(
         &[
             &scale_menu as &dyn IsMenuItem<Wry>,
             &kb_menu,
-            &tail_menu,
             &appearance_sep,
             &privacy_guard,
             &key_bubbles,
             &sound_toggle,
-            &idle_purr_toggle,
             &typing_sound_toggle,
             &volume_menu,
             &always_on_top,
@@ -798,7 +749,6 @@ fn build_tray_menu(
         app,
         &[
             &open_menu,
-            &feed_treat,
             &toggle_show,
             &click_through,
             &pause_guard,
@@ -819,7 +769,6 @@ fn build_tray_menu(
         app,
         &[
             &open_menu,
-            &feed_treat,
             &toggle_show,
             &click_through,
             &pause_guard,
@@ -835,13 +784,11 @@ fn build_tray_menu(
     )?;
 
     let handles = TrayCheckHandles {
-        feed_treat,
         pause_guard,
         click_through,
         key_bubbles,
         privacy_guard,
         sound_toggle,
-        idle_purr_toggle,
         typing_sound_toggle,
         sound_muted,
         vol_100,
@@ -877,10 +824,6 @@ fn build_tray_menu(
         device_pad,
         kb_cat,
         kb_viewer,
-        tail_smart,
-        tail_custom,
-        tail_edge,
-        tail_off,
         fps_60,
         fps_30,
         lang_auto,
@@ -1182,9 +1125,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         let _ = crate::open_context_menu_from_tray(handle).await;
                     });
                 }
-                "feed_treat" => {
-                    crate::trigger_treat_feed_internal(app, None);
-                }
                 "toggle_show" => {
                     if state.paused_guard.load(std::sync::atomic::Ordering::SeqCst) {
                         set_pause_guard(app, false);
@@ -1254,16 +1194,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let updated = {
                         let mut s = state.settings.lock().unwrap();
                         s.sound_enabled = !s.sound_enabled;
-                        crate::config::save_settings(&s);
-                        s.clone()
-                    };
-                    sync_checkmarks(&updated);
-                    let _ = app.emit("kuro-settings", updated);
-                }
-                "idle_purr_toggle" => {
-                    let updated = {
-                        let mut s = state.settings.lock().unwrap();
-                        s.idle_purr_enabled = !s.idle_purr_enabled;
                         crate::config::save_settings(&s);
                         s.clone()
                     };
@@ -1521,14 +1451,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                 }
                 "kb_cat" => apply_keyboard_orientation_and_save(app, "cat"),
                 "kb_viewer" => apply_keyboard_orientation_and_save(app, "viewer"),
-                "tail_smart" => apply_tail_key_mode_and_save(app, "smart"),
-                "tail_custom" => apply_tail_key_mode_and_save(app, "custom"),
-                "tail_edge" => apply_tail_key_mode_and_save(app, "edge"),
-                "tail_off" => apply_tail_key_mode_and_save(app, "off"),
-                "tail_pick_keys" => {
-                    set_pet_visible(app, true);
-                    let _ = app.emit("kuro-open-tail-picker", ());
-                }
                 "fps_60" => apply_fps_cap_and_save(app, 0),
                 "fps_30" => apply_fps_cap_and_save(app, 30),
                 "lang_auto" => apply_language_and_save(app, "auto"),

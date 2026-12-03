@@ -4,10 +4,9 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 
-const OFFICIAL_API_LATEST: &str = "https://kurocat.org/releases/latest.json";
-const QIANYI_API_LATEST: &str = "https://qianyi.one/kurocat/releases/latest.json";
-const REPO_API_LATEST: &str = "https://api.github.com/repos/qianyiai/KuroCat/releases/latest";
-const REPO_RELEASES_PAGE: &str = "https://github.com/qianyiai/KuroCat/releases/latest";
+const SUPABASE_API_LATEST: &str = "https://ltwkbxlzrfpqiamwwzcx.supabase.co/storage/v1/object/public/xyq-desktop-pet-release/latest.json";
+const REPO_API_LATEST: &str = "https://api.github.com/repos/zhuweileo/xyq-desktop-pet/releases/latest";
+const REPO_RELEASES_PAGE: &str = "https://github.com/zhuweileo/xyq-desktop-pet/releases/latest";
 
 const BG_UPDATE_INITIAL_DELAY_SECS: u64 = 8;
 const BG_UPDATE_BASE_INTERVAL_SECS: u64 = 30 * 60;
@@ -666,16 +665,14 @@ fn fetch_json_from_url(url: &str, accept: Option<&str>, timeout_ms: i32) -> Resu
 
 #[cfg(windows)]
 fn fetch_latest_release_json() -> Result<String, String> {
-    // Primary: official kurocat.org CDN mirror (zero GitHub API rate limit, fresh no-cache check)
+    // Primary: dedicated Supabase Storage public release bucket (zero GitHub API rate limit, fresh no-cache check)
     let hdrs = Some("Accept: application/json\r\nCache-Control: no-cache\r\n");
-    for url in [OFFICIAL_API_LATEST, QIANYI_API_LATEST] {
-        if let Ok(text) = fetch_json_from_url(url, hdrs, 8_000) {
-            if serde_json::from_str::<GhRelease>(&text).is_ok() {
-                return Ok(text);
-            }
+    if let Ok(text) = fetch_json_from_url(SUPABASE_API_LATEST, hdrs, 8_000) {
+        if serde_json::from_str::<GhRelease>(&text).is_ok() {
+            return Ok(text);
         }
     }
-    // Fallback: official GitHub Releases API
+    // Fallback: GitHub Releases API
     fetch_json_from_url(
         REPO_API_LATEST,
         Some("Accept: application/vnd.github+json\r\n"),
@@ -728,15 +725,13 @@ fn fetch_json_from_url(url: &str, accept: &str, connect_secs: &str, max_secs: &s
 
 #[cfg(not(windows))]
 fn fetch_latest_release_json() -> Result<String, String> {
-    // Primary: official kurocat.org CDN mirror (zero GitHub API rate limit, fresh no-cache check)
-    for url in [OFFICIAL_API_LATEST, QIANYI_API_LATEST] {
-        if let Ok(text) = fetch_json_from_url(url, "Accept: application/json", "5", "9") {
-            if serde_json::from_str::<GhRelease>(&text).is_ok() {
-                return Ok(text);
-            }
+    // Primary: dedicated Supabase Storage public release bucket (zero GitHub API rate limit, fresh no-cache check)
+    if let Ok(text) = fetch_json_from_url(SUPABASE_API_LATEST, "Accept: application/json", "5", "9") {
+        if serde_json::from_str::<GhRelease>(&text).is_ok() {
+            return Ok(text);
         }
     }
-    // Fallback: official GitHub Releases API
+    // Fallback: GitHub Releases API
     fetch_json_from_url(REPO_API_LATEST, "Accept: application/vnd.github+json", "10", "20")
 }
 
@@ -1325,6 +1320,35 @@ mod tests {
     }
 
     #[test]
+    fn supabase_storage_latest_json_parses_windows_setup_and_digest() {
+        let sample = r#"{
+            "tag_name": "v9.9.9",
+            "html_url": "https://github.com/zhuweileo/xyq-desktop-pet/releases/tag/v9.9.9",
+            "body": "- 新增剑侠客与骨精灵",
+            "published_at": "2026-12-03T08:00:00.000Z",
+            "assets": [
+                {
+                    "name": "xyq-desktop-pet-9.9.9-x64-setup.exe",
+                    "browser_download_url": "https://ltwkbxlzrfpqiamwwzcx.supabase.co/storage/v1/object/public/xyq-desktop-pet-release/9.9.9/xyq-desktop-pet-9.9.9-x64-setup.exe",
+                    "size": 12345678,
+                    "digest": "sha256:05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950"
+                }
+            ]
+        }"#;
+        let rel: GhRelease = serde_json::from_str(sample).expect("parse supabase latest json");
+        assert!(is_newer_version(&rel.tag_name, CURRENT_VERSION));
+        let win_asset = select_asset(&rel.assets, "windows-nsis").expect("select win nsis");
+        assert_eq!(win_asset.name, "xyq-desktop-pet-9.9.9-x64-setup.exe");
+        assert!(win_asset
+            .browser_download_url
+            .starts_with("https://ltwkbxlzrfpqiamwwzcx.supabase.co/storage/v1/object/public/xyq-desktop-pet-release/"));
+        assert_eq!(
+            extract_sha256(&win_asset.digest).as_deref(),
+            Some("05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950")
+        );
+    }
+
+    #[test]
     fn select_asset_distinguishes_linux_standard_and_kylin_v10() {
         let assets = vec![
             GhAsset {
@@ -1430,12 +1454,20 @@ mod tests {
 
     #[test]
     fn http_url_parser_handles_github_endpoints() {
-        let (https, host, port, path) =
-            parse_http_url("https://api.github.com/repos/qianyiai/KuroCat/releases/latest").unwrap();
+        let (https_sb, host_sb, port_sb, path_sb) = parse_http_url(SUPABASE_API_LATEST).unwrap();
+        assert!(https_sb);
+        assert_eq!(host_sb, "ltwkbxlzrfpqiamwwzcx.supabase.co");
+        assert_eq!(port_sb, 443);
+        assert_eq!(
+            path_sb,
+            "/storage/v1/object/public/xyq-desktop-pet-release/latest.json"
+        );
+
+        let (https, host, port, path) = parse_http_url(REPO_API_LATEST).unwrap();
         assert!(https);
         assert_eq!(host, "api.github.com");
         assert_eq!(port, 443);
-        assert_eq!(path, "/repos/qianyiai/KuroCat/releases/latest");
+        assert_eq!(path, "/repos/zhuweileo/xyq-desktop-pet/releases/latest");
 
         let (https2, host2, port2, path2) =
             parse_http_url("http://127.0.0.1:8080/dl?v=1").unwrap();

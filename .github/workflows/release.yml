@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           node -e '
             const fs = require("node:fs");
-            const path = "src-tauri/target/release/KuroCat.exe";
+            const path = "src-tauri/target/release/xyq-desktop-pet.exe";
             const data = fs.readFileSync(path);
             const pe = data.readUInt32LE(0x3c);
             if (data.toString("latin1", pe, pe + 4) !== "PE\u0000\u0000") {

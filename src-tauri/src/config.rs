@@ -947,8 +947,8 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         let entry = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=KuroCat\n\
-             Comment=Minimalist desktop cat typing & mouse companion\n\
+             Name=梦幻桌宠\n\
+             Comment=梦幻桌宠 · 桌面键鼠伴侣\n\
              Exec=\"{exe}\"\n\
              Icon=KuroCat\n\
              Terminal=false\n\
@@ -979,14 +979,15 @@ pub fn create_desktop_shortcut() -> Result<String, String> {
         .unwrap_or_default();
 
     let script = format!(
-        "$desktop = [Environment]::GetFolderPath('Desktop'); \
-         $lnk = Join-Path $desktop 'KuroCat.lnk'; \
+        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; \
+         $desktop = [Environment]::GetFolderPath('Desktop'); \
+         $lnk = Join-Path $desktop '梦幻桌宠.lnk'; \
          $ws = New-Object -ComObject WScript.Shell; \
          $s = $ws.CreateShortcut($lnk); \
          $s.TargetPath = '{exe}'; \
          $s.WorkingDirectory = '{wd}'; \
          $s.IconLocation = '{exe},0'; \
-         $s.Description = 'KuroCat Desktop Companion'; \
+         $s.Description = '梦幻桌宠 · 桌面键鼠伴侣'; \
          $s.Save(); \
          Write-Output $lnk",
         exe = exe_str,

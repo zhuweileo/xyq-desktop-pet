@@ -152,7 +152,7 @@
     "live_chroma_green": "Green",
     "live_chroma_magenta": "Pink",
     "live_hide_pet": "Live Only (Hide Desktop Cat)",
-    "live_guide_hint": "Window Capture \"KuroCat Live\" → Chroma Key",
+    "live_guide_hint": "Window Capture \"梦幻桌宠 Live\" → Chroma Key",
     "toggle_mcp": "Enable MCP Server",
     "copy_mcp": "Copy MCP Config",
     "mcp_hint": "AI Pets",
@@ -227,8 +227,8 @@
     "treat_hint_afterglow": "✨ All gone! So happy 💛"
   },
   "tray": {
-    "tooltip": "KuroCat",
-    "tooltip_admin": "KuroCat (Admin · Game Input Ready)",
+    "tooltip": "Desktop Pet",
+    "tooltip_admin": "Desktop Pet (Admin · Game Input Ready)",
     "open_menu": "Open Settings Panel",
     "toggle_show": "Show / Hide Pet",
     "pause_guard": "Pause Hooks & Hide (Anti-Cheat Safe)",
@@ -253,7 +253,7 @@
     "obs_toggle": "Enable OBS Source (127.0.0.1:{port})",
     "obs_hide_pet": "OBS Only (Hide Desktop Pet)",
     "obs_open_browser": "Preview OBS Source in Browser",
-    "live_capture_toggle": "Open Live Capture Window (KuroCat Live)",
+    "live_capture_toggle": "Open Live Capture Window (梦幻桌宠 Live)",
     "live_hide_pet": "Live Window Only (Hide Desktop Cat)",
     "breed_menu": "Pet Skin",
     "breed_custom_menu": "Custom Skins ({count})",
@@ -285,7 +285,7 @@
     "fps_60": "Smooth 60 FPS (Default)",
     "fps_30": "Eco 30 FPS (Lower CPU/GPU)",
     "reset_pos": "Reset to Bottom-Right",
-    "desktop_shortcut": "Create Desktop Shortcut (KuroCat)",
+    "desktop_shortcut": "Create Desktop Shortcut (梦幻桌宠)",
     "mac_input_menu": "Input Hooks & Permissions",
     "mac_reset_perms": "Reset Permissions & Re-authorize (After Upgrade)",
     "mac_reconnect": "Reconnect Input Hooks (Karabiner Fix)",
@@ -295,7 +295,7 @@
     "check_update": "Check for Updates (v{ver})",
     "interact_menu": "Companion",
     "system_menu": "Preferences",
-    "quit": "Quit KuroCat",
+    "quit": "Quit Desktop Pet",
     "feed_treat": "🐟 Feed Cat Treat"
   }
 }

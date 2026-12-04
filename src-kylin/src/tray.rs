@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 fn tray_tooltip(lang: &str, paused: bool) -> String {
     if paused {
-        format!("KuroCat ({})", t(lang, "tray.pause_guard"))
+        format!("{} ({})", t(lang, "tray.tooltip"), t(lang, "tray.pause_guard"))
     } else {
         t(lang, "tray.tooltip")
     }

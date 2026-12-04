@@ -688,7 +688,7 @@ fn open_context_menu_with_anchor(
         let init_script = state.bridge.build_init_script("menu");
         let res = state.win_mgr.create_window(WindowCreateOptions {
             label: "menu".to_string(),
-            title: "KuroCat Menu".to_string(),
+            title: "梦幻桌宠 设置".to_string(),
             url,
             init_script,
             icon_path: state.icon_path.clone(),
@@ -780,7 +780,7 @@ pub fn sync_live_capture_window(app: &AppHandle, enabled: bool, layout: &str) {
     let init_script = state.bridge.build_init_script("live");
     let _ = state.win_mgr.create_window(WindowCreateOptions {
         label: "live".to_string(),
-        title: "KuroCat Live".to_string(),
+        title: "梦幻桌宠 Live".to_string(),
         url,
         init_script,
         icon_path: state.icon_path.clone(),
@@ -2873,7 +2873,7 @@ pub fn run_kylin_app() -> Result<(), String> {
     win_mgr
         .create_window(WindowCreateOptions {
             label: "main".to_string(),
-            title: "KuroCat".to_string(),
+            title: "梦幻桌宠".to_string(),
             url: bridge.page_url("index.html"),
             init_script: bridge.build_init_script("main"),
             icon_path,

@@ -1007,7 +1007,7 @@ async function createDesktopShortcut(): Promise<void> {
       hint.textContent = t('menu.created_hint');
       hint.classList.add('copied');
       setTimeout(() => {
-        hint.textContent = 'KuroCat';
+        hint.textContent = t('tray.tooltip');
         hint.classList.remove('copied');
       }, 1800);
     }

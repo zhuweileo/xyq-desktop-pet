@@ -5,7 +5,7 @@
     "code": "pt-BR"
   },
   "menu": {
-    "header": "🐈‍⬛ KuroCat",
+    "header": "⚔️ Mascote de Área de Trabalho",
     "close_title": "Fechar menu (Esc)",
     "tab_appearance": "🐱 Mascote",
     "tab_system": "⚙️ Teclas · OBS · Sis",
@@ -152,7 +152,7 @@
     "live_chroma_green": "Verde",
     "live_chroma_magenta": "Rosa",
     "live_hide_pet": "Só Live (ocultar gato)",
-    "live_guide_hint": "Capturar janela \"KuroCat Live\" → Chroma Key",
+    "live_guide_hint": "Capturar janela \"梦幻桌宠 Live\" → Chroma Key",
     "toggle_mcp": "Ativar servidor MCP",
     "copy_mcp": "Copiar config. MCP",
     "mcp_hint": "Pets IA",
@@ -227,10 +227,10 @@
     "treat_hint_afterglow": "✨ Acabou tudinho! Super feliz 💛"
   },
   "tray": {
-    "tooltip": "KuroCat",
-    "tooltip_admin": "KuroCat (Admin · Pronto para jogos)",
+    "tooltip": "Mascote",
+    "tooltip_admin": "Mascote (Admin · Pronto para jogos)",
     "open_menu": "Abrir painel de ajustes",
-    "toggle_show": "Mostrar / ocultar KuroCat",
+    "toggle_show": "Mostrar / ocultar mascote",
     "pause_guard": "Pausar hooks e ocultar (Anti-Cheat)",
     "admin_ready": "✓ Executando como administrador",
     "admin_restart": "Reiniciar como administrador (Jogos)",
@@ -253,7 +253,7 @@
     "obs_toggle": "Ativar fonte OBS (127.0.0.1:{port})",
     "obs_hide_pet": "Só OBS (ocultar gato)",
     "obs_open_browser": "Visualizar fonte OBS no navegador",
-    "live_capture_toggle": "Abrir janela de captura (KuroCat Live)",
+    "live_capture_toggle": "Abrir janela de captura (梦幻桌宠 Live)",
     "live_hide_pet": "Só janela Live (ocultar gato)",
     "breed_menu": "Visual",
     "breed_custom_menu": "Personalizados ({count})",
@@ -285,7 +285,7 @@
     "fps_60": "60 FPS fluido (Padrão)",
     "fps_30": "30 FPS eco (Menos CPU/GPU)",
     "reset_pos": "Redefinir no canto inferior direito",
-    "desktop_shortcut": "Criar atalho na área de trabalho (KuroCat)",
+    "desktop_shortcut": "Criar atalho na área de trabalho (梦幻桌宠)",
     "mac_input_menu": "Permissões e captura de entrada",
     "mac_reset_perms": "Redefinir permissões e reautorizar",
     "mac_reconnect": "Reconectar captura (Correção Karabiner)",
@@ -295,7 +295,7 @@
     "check_update": "Verificar atualizações (v{ver})",
     "interact_menu": "Companhia",
     "system_menu": "Preferências",
-    "quit": "Sair do KuroCat",
+    "quit": "Sair do Mascote",
     "feed_treat": "🐟 Dar petisco de gato"
   }
 }

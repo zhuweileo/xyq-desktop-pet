@@ -5,7 +5,7 @@
     "code": "de-DE"
   },
   "menu": {
-    "header": "🐈‍⬛ KuroCat",
+    "header": "⚔️ Desktop-Haustier",
     "close_title": "Menü schließen (Esc)",
     "tab_appearance": "🐱 Katze & Stil",
     "tab_system": "⚙️ Tasten · OBS · Sys",
@@ -152,7 +152,7 @@
     "live_chroma_green": "Grün",
     "live_chroma_magenta": "Pink",
     "live_hide_pet": "Nur Live (Desktop-Katze ausblenden)",
-    "live_guide_hint": "Fensteraufnahme \"KuroCat Live\" → Chroma Key",
+    "live_guide_hint": "Fensteraufnahme \"梦幻桌宠 Live\" → Chroma Key",
     "toggle_mcp": "MCP-Server aktivieren",
     "copy_mcp": "MCP-Konfig kopieren",
     "mcp_hint": "KI-Haustiere",
@@ -227,10 +227,10 @@
     "treat_hint_afterglow": "✨ Alles aufgegessen! So glücklich 💛"
   },
   "tray": {
-    "tooltip": "KuroCat",
-    "tooltip_admin": "KuroCat (Admin · Spieleingabe bereit)",
+    "tooltip": "Desktop-Haustier",
+    "tooltip_admin": "Desktop-Haustier (Admin · Spieleingabe bereit)",
     "open_menu": "Einstellungsfenster öffnen",
-    "toggle_show": "KuroCat ein-/ausblenden",
+    "toggle_show": "Haustier ein-/ausblenden",
     "pause_guard": "Hooks pausieren & ausblenden (Anti-Cheat)",
     "admin_ready": "✓ Läuft als Administrator",
     "admin_restart": "Als Administrator neu starten (Spiele)",
@@ -253,7 +253,7 @@
     "obs_toggle": "OBS-Quelle aktivieren (127.0.0.1:{port})",
     "obs_hide_pet": "Nur OBS (Desktop-Katze ausblenden)",
     "obs_open_browser": "OBS-Quelle im Browser testen",
-    "live_capture_toggle": "Live-Aufnahmefenster öffnen (KuroCat Live)",
+    "live_capture_toggle": "Live-Aufnahmefenster öffnen (梦幻桌宠 Live)",
     "live_hide_pet": "Nur Live-Fenster (Desktop-Katze ausblenden)",
     "breed_menu": "Aussehen",
     "breed_custom_menu": "Eigene Skins ({count})",
@@ -285,7 +285,7 @@
     "fps_60": "Flüssig 60 FPS (Standard)",
     "fps_30": "Eco 30 FPS (Weniger CPU/GPU)",
     "reset_pos": "Nach unten rechts zurücksetzen",
-    "desktop_shortcut": "Desktop-Verknüpfung erstellen (KuroCat)",
+    "desktop_shortcut": "Desktop-Verknüpfung erstellen (梦幻桌宠)",
     "mac_input_menu": "Eingabehooks & Berechtigungen",
     "mac_reset_perms": "Berechtigungen zurücksetzen & neu freigeben",
     "mac_reconnect": "Eingabehooks neu verbinden (Karabiner-Fix)",
@@ -295,7 +295,7 @@
     "check_update": "Nach Updates suchen (v{ver})",
     "interact_menu": "Begleiter",
     "system_menu": "Einstellungen",
-    "quit": "KuroCat beenden",
+    "quit": "Desktop-Haustier beenden",
     "feed_treat": "🐟 Katzen-Snack füttern"
   }
 }

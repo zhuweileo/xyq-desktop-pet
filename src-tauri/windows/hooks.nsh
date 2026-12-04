@@ -1,5 +1,5 @@
 !macro NSIS_HOOK_PREINSTALL
-  ; Fix #73 & #74: Close any running KuroCat.exe (including legacy <=v5.1.1 copies
+  ; Fix #73 & #74: Close any running ${MAINBINARYNAME}.exe (including legacy <=v5.1.1 / v0.0.1 copies
   ; running from another folder or portable path) and eliminate "Error opening file
   ; for writing" races before NSIS writes the new binary.
   IfFileExists "$INSTDIR\${MAINBINARYNAME}.exe" 0 _kurocat_kill_any_running
@@ -19,9 +19,17 @@
         Goto _kurocat_wait_writable
 
   _kurocat_kill_any_running:
-    ; Silently close any lingering KuroCat.exe across all directories so first-time
+    ; Silently close any lingering ${MAINBINARYNAME}.exe across all directories so first-time
     ; installs never leave a legacy portable/other-folder copy running alongside the new one.
     nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM "${MAINBINARYNAME}.exe"'
+    Pop $R8 ; exit code (0 = terminated at least one process, 128 = none running)
+    Pop $R7 ; captured output
+    StrCmp $R8 "0" 0 _kurocat_kill_legacy
+      Sleep 400
+
+  _kurocat_kill_legacy:
+    ; Also close any lingering legacy v0.0.1 KuroCat.exe before overwriting/migrating.
+    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM "KuroCat.exe"'
     Pop $R8 ; exit code (0 = terminated at least one process, 128 = none running)
     Pop $R7 ; captured output
     StrCmp $R8 "0" 0 _kurocat_check_target_lock
@@ -37,7 +45,7 @@
 
     _kurocat_rename_aside:
       ; Windows allows renaming a mapped/locked executable in place so NSIS can write
-      ; the brand-new KuroCat.exe cleanly even if AV or an MCP child still holds a handle.
+      ; the brand-new ${MAINBINARYNAME}.exe cleanly even if AV or an MCP child still holds a handle.
       Delete "$INSTDIR\${MAINBINARYNAME}.exe.old"
       ClearErrors
       Rename "$INSTDIR\${MAINBINARYNAME}.exe" "$INSTDIR\${MAINBINARYNAME}.exe.old"

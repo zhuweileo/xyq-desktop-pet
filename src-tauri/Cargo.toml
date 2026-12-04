@@ -1,6 +1,6 @@
 [package]
 name = "kuro-cat-pet"
-version = "0.0.1"
+version = "0.0.2"
 description = "Cross-platform transparent 2D desktop character typing & mouse companion for Windows, macOS and Linux"
 authors = ["Kevin Hao"]
 edition = "2021"

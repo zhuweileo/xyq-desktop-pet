@@ -1,6 +1,6 @@
 [package]
 name = "kurocat-kylin"
-version = "0.0.1"
+version = "0.0.2"
 description = "KuroCat desktop pet native GTK3 + WebKitGTK-4.0 shell for KylinOS V10 SP1 / Ubuntu 20.04 (glibc 2.31)"
 authors = ["Kevin Hao"]
 edition = "2021"

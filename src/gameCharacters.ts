@@ -45,6 +45,36 @@ export interface GameCharacterAnchors {
   headTopFrac: number;
 }
 
+export interface GameCharacterEyeSocketSpec {
+  /** Native-sprite crop box [x0, y0, x1, y1] */
+  box: readonly [number, number, number, number];
+  /** Native-sprite iris ellipse center and semi-axes */
+  iris: {
+    cx: number;
+    cy: number;
+    rx: number;
+    ry: number;
+  };
+}
+
+export interface GameCharacterEyeRigConfig {
+  /** Native sprite dimensions that box/iris coordinates are authored against */
+  refWidth: number;
+  refHeight: number;
+  left: GameCharacterEyeSocketSpec;
+  right: GameCharacterEyeSocketSpec;
+  /** Deep top-iris color (RGB 0..255) seamlessly extending upper iris when looking down */
+  topCapRgb: readonly [number, number, number];
+  /** Dark iris border color (RGB 0..255) reinforcing lower iris rim when looking up */
+  rimRgb: readonly [number, number, number];
+  /** Maximum horizontal iris offset in native ref pixels */
+  maxDx: number;
+  /** Maximum upward iris offset magnitude in native ref pixels */
+  maxDyUp: number;
+  /** Maximum downward iris offset magnitude in native ref pixels */
+  maxDyDown: number;
+}
+
 export interface GameCharacterProfile {
   id: string;
   name: string;
@@ -56,6 +86,7 @@ export interface GameCharacterProfile {
   accentSideColor: string;
   armStyle: GameCharacterArmStyle;
   anchors: GameCharacterAnchors;
+  eyeRig?: GameCharacterEyeRigConfig;
   particles: [string, string];
 }
 
@@ -99,6 +130,17 @@ export const GAME_CHARACTERS: readonly GameCharacterProfile[] = [
       cheekRight: { u: 0.612, v: 0.404 },
       headTopFrac: 0.222,
     },
+    eyeRig: {
+      refWidth: 512,
+      refHeight: 640,
+      left: { box: [194, 206, 250, 250], iris: { cx: 223.5, cy: 228.5, rx: 14.8, ry: 15.2 } },
+      right: { box: [282, 206, 336, 250], iris: { cx: 308.0, cy: 228.5, rx: 14.6, ry: 15.2 } },
+      topCapRgb: [36, 25, 96],
+      rimRgb: [26, 20, 68],
+      maxDx: 5.8,
+      maxDyUp: 3.4,
+      maxDyDown: 2.1,
+    },
     particles: ['✨', '⚔️'],
   },
   {
@@ -138,6 +180,17 @@ export const GAME_CHARACTERS: readonly GameCharacterProfile[] = [
       cheekLeft: { u: 0.403, v: 0.331 },
       cheekRight: { u: 0.594, v: 0.331 },
       headTopFrac: 0.242,
+    },
+    eyeRig: {
+      refWidth: 512,
+      refHeight: 640,
+      left: { box: [184, 162, 240, 206], iris: { cx: 213.5, cy: 184.5, rx: 14.4, ry: 15.0 } },
+      right: { box: [268, 162, 326, 206], iris: { cx: 296.5, cy: 184.5, rx: 14.4, ry: 15.0 } },
+      topCapRgb: [17, 56, 38],
+      rimRgb: [14, 42, 30],
+      maxDx: 5.8,
+      maxDyUp: 3.4,
+      maxDyDown: 2.1,
     },
     particles: ['✨', '💜'],
   },

@@ -1,6 +1,8 @@
 import {
   getGameCharacter,
   type GameCharacterExpression,
+  type GameCharacterEyeRigConfig,
+  type GameCharacterEyeSocketSpec,
   type GameCharacterProfile,
 } from './gameCharacters';
 
@@ -47,6 +49,12 @@ export interface GameCharacterLayout {
   mouseBtnY: number;
   cursor: { x: number; y: number } | null;
   mouseNX: number;
+  mouseNY?: number;
+  screenMouseNX?: number;
+  screenMouseNY?: number;
+  eyeGazeMode?: 'screen' | 'window';
+  lastCursorEyeAt?: number;
+  lastGlobalMouseAt?: number;
   mouseLeft: boolean;
   mouseRight: boolean;
   mouseActiveAt: number;
@@ -143,6 +151,299 @@ interface FloatingParticle {
   swayPhase?: number;
 }
 
+interface ExtractedEyeLayer {
+  x0: number;
+  y0: number;
+  bw: number;
+  bh: number;
+  scleraCanvas: HTMLCanvasElement;
+  irisCanvas: HTMLCanvasElement;
+  lidShadowCanvas: HTMLCanvasElement;
+  compCanvas: HTMLCanvasElement;
+  compCtx: CanvasRenderingContext2D;
+}
+
+interface CharacterEyeRigRuntime {
+  charId: string;
+  imgW: number;
+  imgH: number;
+  sx: number;
+  sy: number;
+  left: ExtractedEyeLayer;
+  right: ExtractedEyeLayer;
+}
+
+function createLayerCanvas(
+  bw: number,
+  bh: number,
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = bw;
+  canvas.height = bh;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  return { canvas, ctx };
+}
+
+/**
+ * Extracts sclera socket, anti-aliased iris, and upper-eyelid shadow layers from a
+ * static idle character sprite using a single crop-and-flood-fill pass (Safari 13+ safe).
+ */
+function buildEyeLayer(
+  img: HTMLImageElement,
+  spec: GameCharacterEyeSocketSpec,
+  rig: GameCharacterEyeRigConfig,
+  sx: number,
+  sy: number,
+): ExtractedEyeLayer | null {
+  const x0 = Math.max(0, Math.floor(spec.box[0] * sx));
+  const y0 = Math.max(0, Math.floor(spec.box[1] * sy));
+  const x1 = Math.min(img.naturalWidth, Math.ceil(spec.box[2] * sx));
+  const y1 = Math.min(img.naturalHeight, Math.ceil(spec.box[3] * sy));
+  const bw = x1 - x0;
+  const bh = y1 - y0;
+  if (bw <= 4 || bh <= 4) return null;
+
+  const temp = createLayerCanvas(bw, bh);
+  const scleraSurface = createLayerCanvas(bw, bh);
+  const irisSurface = createLayerCanvas(bw, bh);
+  const lidSurface = createLayerCanvas(bw, bh);
+  const compSurface = createLayerCanvas(bw, bh);
+  if (!temp || !scleraSurface || !irisSurface || !lidSurface || !compSurface) {
+    return null;
+  }
+
+  let src: Uint8ClampedArray;
+  try {
+    temp.ctx.drawImage(img, x0, y0, bw, bh, 0, 0, bw, bh);
+    src = temp.ctx.getImageData(0, 0, bw, bh).data;
+  } catch {
+    return null;
+  }
+
+  const icx = spec.iris.cx * sx - x0;
+  const icy = spec.iris.cy * sy - y0;
+  const irx = Math.max(1, spec.iris.rx * sx);
+  const iry = Math.max(1, spec.iris.ry * sy);
+
+  const n = bw * bh;
+  const isSkinArr = new Uint8Array(n);
+  const isWarmLashArr = new Uint8Array(n);
+  const accepted = new Uint8Array(n);
+
+  for (let yy = 0; yy < bh; yy++) {
+    for (let xx = 0; xx < bw; xx++) {
+      const idx = yy * bw + xx;
+      const off = idx * 4;
+      const r = src[off];
+      const g = src[off + 1];
+      const b = src[off + 2];
+      const a = src[off + 3];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+
+      const isSkin = r > 135 && r - b > 18 && r > g ? 1 : 0;
+      const isWarmLash =
+        (r < 115 && r - b >= 8 && r >= g) || (r < 85 && g < 55 && b < 55 && r >= g && r >= b)
+          ? 1
+          : 0;
+      isSkinArr[idx] = isSkin;
+      isWarmLashArr[idx] = isWarmLash;
+
+      if (a > 128) {
+        const isSclera = luma >= 148 && r - b <= 16 && maxC - minC <= 48;
+        const dxI = (xx - icx) / irx;
+        const dyI = (yy - icy) / iry;
+        const dist = Math.hypot(dxI, dyI);
+        const isIrisFill = dist <= 1.05 && !isSkin && !isWarmLash;
+        const isLowerIrisBleed =
+          dyI > 0.35 && dist <= 1.14 && !isSkin && !isWarmLash && (b >= r - 4 || g >= r - 4);
+        if (isSclera || isIrisFill || isLowerIrisBleed) {
+          accepted[idx] = 1;
+        }
+      }
+    }
+  }
+
+  // 4-connected BFS flood fill starting from iris center
+  const socket = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  const seedX = Math.max(0, Math.min(bw - 1, Math.round(icx)));
+  const seedY = Math.max(0, Math.min(bh - 1, Math.round(icy)));
+  const seedIdx = seedY * bw + seedX;
+  if (accepted[seedIdx]) {
+    socket[seedIdx] = 1;
+    queue[tail++] = seedIdx;
+  }
+  while (head < tail) {
+    const idx = queue[head++];
+    const xx = idx % bw;
+    const yy = (idx - xx) / bw;
+    if (xx > 0 && !socket[idx - 1] && accepted[idx - 1]) {
+      socket[idx - 1] = 1;
+      queue[tail++] = idx - 1;
+    }
+    if (xx + 1 < bw && !socket[idx + 1] && accepted[idx + 1]) {
+      socket[idx + 1] = 1;
+      queue[tail++] = idx + 1;
+    }
+    if (yy > 0 && !socket[idx - bw] && accepted[idx - bw]) {
+      socket[idx - bw] = 1;
+      queue[tail++] = idx - bw;
+    }
+    if (yy + 1 < bh && !socket[idx + bw] && accepted[idx + bw]) {
+      socket[idx + bw] = 1;
+      queue[tail++] = idx + bw;
+    }
+  }
+
+  // 1px hole fill inside socket (avoid cascading via snapshot copy)
+  const socketRaw = new Uint8Array(socket);
+  for (let yy = 1; yy < bh - 1; yy++) {
+    for (let xx = 1; xx < bw - 1; xx++) {
+      const idx = yy * bw + xx;
+      if (!socketRaw[idx]) {
+        const n4 =
+          socketRaw[idx - 1] + socketRaw[idx + 1] + socketRaw[idx - bw] + socketRaw[idx + bw];
+        if (n4 >= 3) {
+          socket[idx] = 1;
+        }
+      }
+    }
+  }
+
+  const colTop = new Int16Array(bw).fill(bh);
+  const colBot = new Int16Array(bw).fill(-1);
+  for (let yy = 0; yy < bh; yy++) {
+    for (let xx = 0; xx < bw; xx++) {
+      if (socket[yy * bw + xx]) {
+        if (yy < colTop[xx]) colTop[xx] = yy;
+        if (yy > colBot[xx]) colBot[xx] = yy;
+      }
+    }
+  }
+
+  const sockAlpha = new Float32Array(n);
+  for (let yy = 0; yy < bh; yy++) {
+    for (let xx = 0; xx < bw; xx++) {
+      const idx = yy * bw + xx;
+      if (socket[idx]) {
+        sockAlpha[idx] = 1;
+      } else if (!isSkinArr[idx] && !isWarmLashArr[idx]) {
+        let nbrs = 0;
+        for (let oy = -1; oy <= 1; oy++) {
+          const ny = yy + oy;
+          if (ny < 0 || ny >= bh) continue;
+          for (let ox = -1; ox <= 1; ox++) {
+            const nx = xx + ox;
+            if (nx < 0 || nx >= bw || (ox === 0 && oy === 0)) continue;
+            if (socket[ny * bw + nx]) nbrs++;
+          }
+        }
+        if (nbrs > 0) {
+          sockAlpha[idx] = Math.min(1, (nbrs / 8) * 0.72);
+        }
+      }
+    }
+  }
+
+  // Bake sclera, iris, and lidShadow canvases once at extraction time
+  const scleraData = scleraSurface.ctx.createImageData(bw, bh);
+  const irisData = irisSurface.ctx.createImageData(bw, bh);
+  const lidData = lidSurface.ctx.createImageData(bw, bh);
+  const sBuf = scleraData.data;
+  const iBuf = irisData.data;
+  const lBuf = lidData.data;
+  const [capR, capG, capB] = rig.topCapRgb;
+  const [rimR, rimG, rimB] = rig.rimRgb;
+
+  for (let yy = 0; yy < bh; yy++) {
+    for (let xx = 0; xx < bw; xx++) {
+      const idx = yy * bw + xx;
+      const off = idx * 4;
+      const sa = sockAlpha[idx];
+      const top = colTop[xx];
+      const bot = colBot[xx];
+
+      if (sa > 0.01 && top < bh && bot >= top) {
+        const span = Math.max(1, bot - top);
+        const t = (yy - top) / span;
+        if (t < 0.36) {
+          const sh = 1 - t / 0.36;
+          sBuf[off] = Math.round(252 - 34 * sh);
+          sBuf[off + 1] = Math.round(250 - 30 * sh);
+          sBuf[off + 2] = Math.round(254 - 16 * sh);
+        } else {
+          sBuf[off] = 252;
+          sBuf[off + 1] = 250;
+          sBuf[off + 2] = 254;
+        }
+        sBuf[off + 3] = Math.round(sa * 255);
+
+        const dyTop = yy - top;
+        const shadowH = 4.5 * sy;
+        if (dyTop >= 0 && dyTop < shadowH) {
+          const shA = (1 - dyTop / shadowH) * 0.26 * sa;
+          lBuf[off] = 42;
+          lBuf[off + 1] = 26;
+          lBuf[off + 2] = 62;
+          lBuf[off + 3] = Math.round(shA * 255);
+        }
+      }
+
+      const ryEff = yy < icy ? iry + 2.8 * sy : iry;
+      const d = Math.hypot((xx - icx) / irx, (yy - icy) / ryEff);
+      const m = d <= 0.96 ? 1 : d < 1.08 ? (1.08 - d) / 0.12 : 0;
+      if (m > 0.01) {
+        let ir = src[off];
+        let ig = src[off + 1];
+        let ib = src[off + 2];
+        if (
+          yy < icy &&
+          (!socket[idx] ||
+            isWarmLashArr[idx] ||
+            isSkinArr[idx] ||
+            (top < bh && yy - top < 2.2 * sy))
+        ) {
+          ir = capR;
+          ig = capG;
+          ib = capB;
+        } else if (d > 0.90) {
+          const rt = Math.min(1, (d - 0.90) / 0.15) * 0.45;
+          ir = ir * (1 - rt) + rimR * rt;
+          ig = ig * (1 - rt) + rimG * rt;
+          ib = ib * (1 - rt) + rimB * rt;
+        }
+        iBuf[off] = Math.round(ir);
+        iBuf[off + 1] = Math.round(ig);
+        iBuf[off + 2] = Math.round(ib);
+        iBuf[off + 3] = Math.round(m * 255);
+      }
+    }
+  }
+
+  scleraSurface.ctx.putImageData(scleraData, 0, 0);
+  irisSurface.ctx.putImageData(irisData, 0, 0);
+  lidSurface.ctx.putImageData(lidData, 0, 0);
+  compSurface.ctx.imageSmoothingEnabled = true;
+  compSurface.ctx.imageSmoothingQuality = 'high';
+
+  return {
+    x0,
+    y0,
+    bw,
+    bh,
+    scleraCanvas: scleraSurface.canvas,
+    irisCanvas: irisSurface.canvas,
+    lidShadowCanvas: lidSurface.canvas,
+    compCanvas: compSurface.canvas,
+    compCtx: compSurface.ctx,
+  };
+}
+
 /**
  * Data-driven 2D game character renderer.
  * Renders transparent multi-expression character sprites on Layer 1 with procedural
@@ -196,6 +497,13 @@ export class GameCharacterRenderer {
   private particles: FloatingParticle[] = [];
   private nextSleepZAt = 0;
 
+  private eyeRig: CharacterEyeRigRuntime | null = null;
+  private eyeRigFailed = false;
+  private gazeX = 0;
+  private gazeY = 0;
+  private gazeTargetX = 0;
+  private gazeTargetY = 0;
+
   constructor(profile?: GameCharacterProfile) {
     this.profile = profile ?? getGameCharacter(undefined);
   }
@@ -245,6 +553,50 @@ export class GameCharacterRenderer {
       this.sprites = null;
     }
     this.loadedId = '';
+    this.eyeRig = null;
+    this.eyeRigFailed = false;
+    this.gazeX = 0;
+    this.gazeY = 0;
+    this.gazeTargetX = 0;
+    this.gazeTargetY = 0;
+  }
+
+  public isGazeSettling(): boolean {
+    return Math.hypot(this.gazeTargetX - this.gazeX, this.gazeTargetY - this.gazeY) > 0.015;
+  }
+
+  private ensureEyeRig(idleImg: HTMLImageElement): CharacterEyeRigRuntime | null {
+    if (this.eyeRig && this.eyeRig.charId === this.profile.id) {
+      return this.eyeRig;
+    }
+    if (
+      this.eyeRigFailed ||
+      !this.profile.eyeRig ||
+      !idleImg.complete ||
+      idleImg.naturalWidth <= 0 ||
+      idleImg.naturalHeight <= 0
+    ) {
+      return null;
+    }
+    const cfg = this.profile.eyeRig;
+    const sx = idleImg.naturalWidth / cfg.refWidth;
+    const sy = idleImg.naturalHeight / cfg.refHeight;
+    const left = buildEyeLayer(idleImg, cfg.left, cfg, sx, sy);
+    const right = buildEyeLayer(idleImg, cfg.right, cfg, sx, sy);
+    if (!left || !right) {
+      this.eyeRigFailed = true;
+      return null;
+    }
+    this.eyeRig = {
+      charId: this.profile.id,
+      imgW: idleImg.naturalWidth,
+      imgH: idleImg.naturalHeight,
+      sx,
+      sy,
+      left,
+      right,
+    };
+    return this.eyeRig;
   }
 
   public onPrivacyModeChanged(active: boolean): void {
@@ -478,6 +830,91 @@ export class GameCharacterRenderer {
     const peekAmt = Math.max(0, Math.min(1, layout.peekAmount ?? 0));
     const isPeeking = peekAmt > 0.08;
 
+    // 1b) Smooth eye gaze target tracking (screen-centered or direct-cursor local space)
+    let tx = 0;
+    let ty = 0;
+    if (!layout.privacyMode && !layout.asleep && emotion !== 'sleep' && !isExpressivePose) {
+      const sinceEye = now - (layout.lastCursorEyeAt ?? -10000);
+      if (sinceEye > 6500) {
+        if (isTyping) {
+          tx = Math.max(-0.35, Math.min(0.35, this.bodyShiftTarget / 28));
+          ty = 0.42;
+        }
+      } else {
+        const snx = layout.screenMouseNX ?? layout.mouseNX ?? 0.5;
+        const sny = layout.screenMouseNY ?? layout.mouseNY ?? 0.5;
+        let screenX = Math.max(-1, Math.min(1, (snx - 0.5) * 2.1));
+        let screenY = Math.max(-1, Math.min(1, (sny - 0.5) * 2.1));
+        const screenRad = Math.hypot(screenX, screenY);
+        if (screenRad > 1) {
+          screenX /= screenRad;
+          screenY /= screenRad;
+        }
+
+        let localX = screenX;
+        let localY = screenY;
+        let localDist = Infinity;
+        if (layout.cursor) {
+          const g = this.computeGeom(now, layout);
+          const { eyeLeft, eyeRight } = this.profile.anchors;
+          const eyeMid = g.spritePointToWorld(
+            (eyeLeft.u + eyeRight.u) * 0.5,
+            (eyeLeft.v + eyeRight.v) * 0.5,
+          );
+          const vx = layout.cursor.x - eyeMid.x;
+          const vy = layout.cursor.y - eyeMid.y;
+          const cosT = Math.cos(-this.bodyTilt);
+          const sinT = Math.sin(-this.bodyTilt);
+          const lx = vx * cosT - vy * sinT;
+          const ly = vx * sinT + vy * cosT;
+          localDist = Math.hypot(lx, ly);
+          if (localDist > 1e-3) {
+            const mag = localDist / (localDist + 95);
+            localX = (lx / localDist) * mag;
+            localY = (ly / localDist) * mag;
+          } else {
+            localX = 0;
+            localY = 0;
+          }
+        }
+
+        if ((layout.eyeGazeMode ?? 'screen') === 'window') {
+          if (layout.cursor) {
+            tx = localX;
+            ty = localY;
+          } else {
+            tx = screenX;
+            ty = screenY;
+          }
+        } else if (layout.cursor && now - (layout.lastGlobalMouseAt ?? -10000) > 1500) {
+          tx = localX;
+          ty = localY;
+        } else if (layout.cursor && localDist < 280) {
+          const w = Math.max(0, Math.min(1, 1 - (localDist - 110) / 170));
+          tx = screenX * (1 - w) + localX * w;
+          ty = screenY * (1 - w) + localY * w;
+        } else {
+          tx = screenX;
+          ty = screenY;
+        }
+      }
+    }
+
+    const targetRad = Math.hypot(tx, ty);
+    if (targetRad > 1) {
+      tx /= targetRad;
+      ty /= targetRad;
+    }
+    this.gazeTargetX = tx;
+    this.gazeTargetY = ty;
+    const gazeLerp = 1 - Math.exp(-15 * dt);
+    this.gazeX += (this.gazeTargetX - this.gazeX) * gazeLerp;
+    this.gazeY += (this.gazeTargetY - this.gazeY) * gazeLerp;
+    if (Math.hypot(this.gazeX, this.gazeY) < 0.004 && Math.hypot(this.gazeTargetX, this.gazeTargetY) < 0.004) {
+      this.gazeX = 0;
+      this.gazeY = 0;
+    }
+
     // 2) Body spring physics
     if (isPeeking) {
       this.bodyShiftTarget = 0;
@@ -521,7 +958,7 @@ export class GameCharacterRenderer {
       this.bodyDiveY += (7 - this.bodyDiveY) * (1 - Math.exp(-10 * dt));
     } else if (!isTyping) {
       this.bodyShiftTarget = 0;
-      this.bodyTiltTarget = 0;
+      this.bodyTiltTarget = this.gazeX * 0.022;
       this.bodyDiveY *= Math.exp(-9 * dt);
     } else {
       this.bodyDiveY *= Math.exp(-9 * dt);
@@ -639,6 +1076,39 @@ export class GameCharacterRenderer {
       ctx.rotate(this.bodyTilt);
       ctx.scale(1 + this.bodyBob * 0.018, 1 - this.bodyBob * 0.014);
       ctx.drawImage(img, -g.drawW * 0.5, -g.drawH + g.pivotOff, g.drawW, g.drawH);
+
+      if (
+        exprKey === 'idle' &&
+        !layout.privacyMode &&
+        !layout.asleep &&
+        Math.hypot(this.gazeX, this.gazeY) > 0.012
+      ) {
+        const rigCfg = this.profile.eyeRig;
+        const rig = rigCfg ? this.ensureEyeRig(sprites.idle) : null;
+        if (rig && rigCfg) {
+          const dx = this.gazeX * rigCfg.maxDx * rig.sx;
+          const dy =
+            (this.gazeY < 0 ? this.gazeY * rigCfg.maxDyUp : this.gazeY * rigCfg.maxDyDown) * rig.sy;
+          const eyes = [rig.left, rig.right] as const;
+          for (const eye of eyes) {
+            const cctx = eye.compCtx;
+            cctx.globalCompositeOperation = 'source-over';
+            cctx.clearRect(0, 0, eye.bw, eye.bh);
+            cctx.drawImage(eye.scleraCanvas, 0, 0);
+            cctx.globalCompositeOperation = 'source-atop';
+            cctx.drawImage(eye.irisCanvas, dx, dy);
+            cctx.drawImage(eye.lidShadowCanvas, 0, 0);
+            cctx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(
+              eye.compCanvas,
+              -g.drawW * 0.5 + (eye.x0 / rig.imgW) * g.drawW,
+              -g.drawH + g.pivotOff + (eye.y0 / rig.imgH) * g.drawH,
+              (eye.bw / rig.imgW) * g.drawW,
+              (eye.bh / rig.imgH) * g.drawH,
+            );
+          }
+        }
+      }
 
       // Subtle dynamic cheek blush only when typing fast / flustered (skip sprites with calibrated blush baked in)
       if (

@@ -40,6 +40,7 @@ interface ObsAppSettings {
   tabletMode?: 'auto' | 'mouse' | 'tablet';
   gamepadMode?: 'auto' | 'off' | 'on';
   liveChromaColor?: LiveChromaColor;
+  eyeGazeMode?: 'screen' | 'window';
   language?: string;
 }
 
@@ -323,6 +324,7 @@ function applyState(): void {
   engine.setTrackpad(currentSettings.trackpadEnabled === true);
   engine.onTrackpad(lastPadPoints);
   engine.setKeyboardConfig(layout, orient, currentSettings.whiteKeyboard === true);
+  engine.setEyeGazeMode(currentSettings.eyeGazeMode === 'window' ? 'window' : 'screen');
   engine.setRenderScale(overrideScale ?? 1.0);
   engine.setGameActive(gameActive || gpuEcoActive);
   requestAnimationFrame(syncObsAgentBubbleLayout);
@@ -339,7 +341,9 @@ function handleInput(p: InputEvent): void {
       break;
     case 'mouseMove':
       engine.onGlobalMouseMove(p.nx, p.ny);
-      engine.onWindowCursor(p.nx, p.ny, false);
+      if (currentSettings.eyeGazeMode === 'window') {
+        engine.onWindowCursor(p.nx, p.ny, false);
+      }
       break;
     case 'trackpad':
       lastPadPoints = p.points;

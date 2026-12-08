@@ -235,6 +235,7 @@ export class KuroCatEngine {
   private lastMouseNX = 0.5;
   private lastMouseNY = 0.5;
   private lastCursorEyeAt = -10000;
+  private lastGlobalMouseAt = -10000;
   private mouseBadges: Array<{
     id: number;
     label: string;
@@ -1091,6 +1092,7 @@ export class KuroCatEngine {
 
   public setEyeGazeMode(mode: 'screen' | 'window'): void {
     this.eyeGazeMode = mode === 'window' ? 'window' : 'screen';
+    this.wakeAmbient(performance.now());
   }
 
   public resize(): void {
@@ -1196,7 +1198,8 @@ export class KuroCatEngine {
       now - this.lastAmbientAt < AMBIENT_RENDER_AFTER_MS ||
       (this.peekHover > 0.01 && this.peekHover < 0.99) ||
       Math.abs(this.peekHoverSpring.v) > 0.02 ||
-      (this.peekAmount > 0.01 && this.peekAmount < 0.99);
+      (this.peekAmount > 0.01 && this.peekAmount < 0.99) ||
+      this.character.isGazeSettling();
     if (hasAmbientMotion) return 'ambient';
 
     return 'idle';
@@ -1560,6 +1563,7 @@ export class KuroCatEngine {
     this.lastMouseNX = nx;
     this.lastMouseNY = ny;
     this.lastCursorEyeAt = now;
+    this.lastGlobalMouseAt = now;
 
     if (!this.mouseVisible && !this.tabletActive) {
       if (!this.asleep) {
@@ -1978,6 +1982,12 @@ export class KuroCatEngine {
           : my + localBtnX * s + localBtnY * c,
       cursor: cursorPt,
       mouseNX: this.eyeGazeMode === 'screen' ? this.lastMouseNX : this.cursorRelX,
+      mouseNY: this.eyeGazeMode === 'screen' ? this.lastMouseNY : this.cursorRelY,
+      screenMouseNX: this.lastMouseNX,
+      screenMouseNY: this.lastMouseNY,
+      eyeGazeMode: this.eyeGazeMode,
+      lastCursorEyeAt: this.lastCursorEyeAt,
+      lastGlobalMouseAt: this.lastGlobalMouseAt,
       mouseLeft: this.mouseVisible || this.tabletActive ? this.mouseLeftDown : false,
       mouseRight: this.mouseVisible || this.tabletActive ? this.mouseRightDown : false,
       mouseActiveAt: this.mouseVisible || this.tabletActive ? this.lastMouseMoveAt : -10000,

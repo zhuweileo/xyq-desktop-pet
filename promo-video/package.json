@@ -1,0 +1,25 @@
+{
+  "name": "kurocat-promo-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Apple-style beat-synced promo video for 梦幻桌宠 (KuroCat)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "capture:real": "node scripts/capture-real-app.mjs",
+    "render": "remotion render src/index.ts PromoVideo out/xyq-desktop-pet-promo.mp4 --codec=h264 --crf=18 --audio-codec=aac --audio-bitrate=256k --pixel-format=yuv420p",
+    "build:audio": "node scripts/generate-beat-track.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/media": "4.0.549",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

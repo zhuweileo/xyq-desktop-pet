@@ -26,3 +26,7 @@ assets-wip/
 # AOCI agent host integration (machine-bound; do not commit)
 .mcp.json
 .mcp.json.backup.*
+
+# Remotion promo video rendered outputs & captured real-app sequences
+promo-video/out/
+promo-video/public/footage/

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-03T11:23:43Z",
-  "updated_at": "2026-12-08T12:09:23Z",
+  "updated_at": "2026-12-08T13:26:40Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -265,9 +265,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "366700ef09b6b8f883c004e85d88b864a2c7dd9cff5904e9a557e83011aa8dc6",
-      "size": 69008,
-      "normalized_sha256": "366700ef09b6b8f883c004e85d88b864a2c7dd9cff5904e9a557e83011aa8dc6"
+      "sha256": "f6e8edd4e0541a89cc18cf18c6ee69522940ce8fe82eb85a6f77ee2aa950729b",
+      "size": 69443,
+      "normalized_sha256": "f6e8edd4e0541a89cc18cf18c6ee69522940ce8fe82eb85a6f77ee2aa950729b"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -455,15 +455,15 @@
     },
     "package-lock.json": {
       "role": "observe",
-      "sha256": "6678c3559404b9901db145c5feee7d871509f0fda63992f70f8ab0fa1a3cface",
+      "sha256": "a9fbb4954447c2e59f9ae5acd395c1c19332cc46f2159fbdb40c916eb9b3e5f0",
       "size": 42755,
-      "normalized_sha256": "6678c3559404b9901db145c5feee7d871509f0fda63992f70f8ab0fa1a3cface"
+      "normalized_sha256": "a9fbb4954447c2e59f9ae5acd395c1c19332cc46f2159fbdb40c916eb9b3e5f0"
     },
     "package.json": {
       "role": "index",
-      "sha256": "1f19adba23059b772b481aded7d9c35ba928a28a99b8858a761071e1f2783293",
+      "sha256": "d83cee3e1767874ed0eae850d95359e41c8039ec4f89ed48b5fea3702def5947",
       "size": 853,
-      "normalized_sha256": "1f19adba23059b772b481aded7d9c35ba928a28a99b8858a761071e1f2783293"
+      "normalized_sha256": "d83cee3e1767874ed0eae850d95359e41c8039ec4f89ed48b5fea3702def5947"
     },
     "promo-video/package-lock.json": {
       "role": "observe",
@@ -603,6 +603,12 @@
       "size": 416,
       "normalized_sha256": "75e340a01b3814dac5b03ed4f4ed2fa74d01cebaebd5fa733a935b6138d88f5d"
     },
+    "release-notes/0.0.3.md": {
+      "role": "index",
+      "sha256": "7fbd97a79a846381f24568e230208f8f50d6a09a1826224aa541eee559fff88a",
+      "size": 435,
+      "normalized_sha256": "7fbd97a79a846381f24568e230208f8f50d6a09a1826224aa541eee559fff88a"
+    },
     "scripts/build-brand-assets.py": {
       "role": "index",
       "sha256": "05d16ffb0c333cbb0a7b4b19651530f438aacb31d6e93bb8607d720885300096",
@@ -683,9 +689,9 @@
     },
     "src-kylin/Cargo.toml": {
       "role": "index",
-      "sha256": "70ddfecd2aff02e73b0216e211e76991183ea8eb323514ca95dff2662ef0d609",
+      "sha256": "ba67fdbaa1eeafc439106abae158ec81e97385181ad0c01cf4fc69d372dca263",
       "size": 591,
-      "normalized_sha256": "70ddfecd2aff02e73b0216e211e76991183ea8eb323514ca95dff2662ef0d609"
+      "normalized_sha256": "ba67fdbaa1eeafc439106abae158ec81e97385181ad0c01cf4fc69d372dca263"
     },
     "src-kylin/build.rs": {
       "role": "index",
@@ -773,15 +779,15 @@
     },
     "src-tauri/Cargo.lock": {
       "role": "observe",
-      "sha256": "b47c0ea7d97f4884fa777efd87a55ce420225fabf75e9b4c85cb1e45b1f2ad35",
+      "sha256": "18177fada79500e5f4a5e149d402fa39d220032fed9e11a55337ef140b048e89",
       "size": 116378,
-      "normalized_sha256": "b47c0ea7d97f4884fa777efd87a55ce420225fabf75e9b4c85cb1e45b1f2ad35"
+      "normalized_sha256": "18177fada79500e5f4a5e149d402fa39d220032fed9e11a55337ef140b048e89"
     },
     "src-tauri/Cargo.toml": {
       "role": "index",
-      "sha256": "4d278c28f7c73c06159c29939d69b928175559fb16bfd886e452259f7bd22763",
+      "sha256": "a0f3f3e2f2724d853144abcd0b8151739232ae9bff49cf98009e52460dfb1c6c",
       "size": 2003,
-      "normalized_sha256": "4d278c28f7c73c06159c29939d69b928175559fb16bfd886e452259f7bd22763"
+      "normalized_sha256": "a0f3f3e2f2724d853144abcd0b8151739232ae9bff49cf98009e52460dfb1c6c"
     },
     "src-tauri/build.rs": {
       "role": "index",
@@ -1026,9 +1032,9 @@
     },
     "src-tauri/tauri.conf.json": {
       "role": "index",
-      "sha256": "d8d36c8e06da7bf46bc0a24ecf357c656641c22cc3d36e9c4f61d7061631e80b",
+      "sha256": "a8f0bdbfd1104901d4ae5fbd93f8e7e2d55c30ba74c66f126592384935a35b7b",
       "size": 2975,
-      "normalized_sha256": "d8d36c8e06da7bf46bc0a24ecf357c656641c22cc3d36e9c4f61d7061631e80b"
+      "normalized_sha256": "a8f0bdbfd1104901d4ae5fbd93f8e7e2d55c30ba74c66f126592384935a35b7b"
     },
     "src-tauri/tauri.linux.conf.json": {
       "role": "index",
@@ -1267,9 +1273,9 @@
     },
     "src/catEngine.ts": {
       "role": "index",
-      "sha256": "6e25f594c0606adf470b863c6a11ce7f3842293f8db1f21eee3896a5ab9e04a4",
-      "size": 113521,
-      "normalized_sha256": "6e25f594c0606adf470b863c6a11ce7f3842293f8db1f21eee3896a5ab9e04a4"
+      "sha256": "09c4adb418e7829775ffcbdeb4bbb67a1fa6c6650fdd2afcc0f1917f9a8bff97",
+      "size": 113967,
+      "normalized_sha256": "09c4adb418e7829775ffcbdeb4bbb67a1fa6c6650fdd2afcc0f1917f9a8bff97"
     },
     "src/catSkins.ts": {
       "role": "index",
@@ -1285,15 +1291,15 @@
     },
     "src/gameCharacterRenderer.ts": {
       "role": "index",
-      "sha256": "248b8eeeba7a52473e8b3af1e50b16cc34e02d9ec565265a526e76de8b93128b",
-      "size": 36118,
-      "normalized_sha256": "248b8eeeba7a52473e8b3af1e50b16cc34e02d9ec565265a526e76de8b93128b"
+      "sha256": "34763bc039ae30bd72be8e16957a2b3798c67b4d02b42e70da9661c0c8af4fb8",
+      "size": 51040,
+      "normalized_sha256": "34763bc039ae30bd72be8e16957a2b3798c67b4d02b42e70da9661c0c8af4fb8"
     },
     "src/gameCharacters.ts": {
       "role": "index",
-      "sha256": "4a36823516d1ee1301f9af801f53bd86164839a25e64638335905a88f63e1ac1",
-      "size": 4648,
-      "normalized_sha256": "4a36823516d1ee1301f9af801f53bd86164839a25e64638335905a88f63e1ac1"
+      "sha256": "dec9d248d65f7fb0029979b8e0a950e08793cb51f3ed78a85bdeee4d653ab9af",
+      "size": 6488,
+      "normalized_sha256": "dec9d248d65f7fb0029979b8e0a950e08793cb51f3ed78a85bdeee4d653ab9af"
     },
     "src/gamepadTypes.ts": {
       "role": "index",
@@ -1345,9 +1351,9 @@
     },
     "src/obsMain.ts": {
       "role": "index",
-      "sha256": "e5dcb1fb6f2269471f860448b1943d05a93bc99a2100794d7ec7e630a60b5ef6",
-      "size": 22191,
-      "normalized_sha256": "e5dcb1fb6f2269471f860448b1943d05a93bc99a2100794d7ec7e630a60b5ef6"
+      "sha256": "e23b94e0f3d1d977b954224c97edb37e0da1451a52561cf8d8429ccaf7340fc0",
+      "size": 22381,
+      "normalized_sha256": "e23b94e0f3d1d977b954224c97edb37e0da1451a52561cf8d8429ccaf7340fc0"
     },
     "src/pet.css": {
       "role": "index",

@@ -2,7 +2,7 @@
 
 ===/<repository>/===
 .gitattributes[FG3T]: F:强制跨平台文本文件统一使用LF行尾以稳定仓库校验基准 | R:- | A:- | S:避免Windows自动CRLF转换触发AOCI哈希漂移误报
-.gitignore[FG4T]: F:配置构建产物、草稿目录与本机AOCI宿主文件忽略规则同时保留共享认知文件 | R:code:AGENTS.md,code:.gitattributes | A:- | S:忽略assets-wip与.mcp.json但显式保留aoci*.txt与.aoci/config.json入库
+.gitignore[FG4T]: F:配置构建产物、草稿目录、本机AOCI宿主文件及宣传片渲染与实录输出忽略规则同时保留共享认知文件 | R:code:AGENTS.md,code:.gitattributes | A:- | S:忽略assets-wip、.mcp.json、promo-video/out/与promo-video/public/footage/，显式保留aoci*.txt与.aoci/config.json入库
 AGENTS.md[SA7S]: F:定义AOCI仓库认知闭环规则、压缩重载契约与单次稳定态维护边界 | R:code:aoci.txt,code:aoci.meta.txt,code:.gitignore | A:aoci_rules,aoci_overview,aoci_maintain,aoci_update_entry | S:上下文压缩恢复须以context_compaction重读Overview并重提交Attestation；未到最终稳定态前禁止逐文件维护
 CODE_SIGNING_POLICY.md[SS3T]: F:说明SignPath免费代码签名适用范围与本地离线隐私承诺 | R:- | A:- | S:沿用上游qianyiai/KuroCat签名范围与零按键内容上传承诺
 LICENSE[SS2T]: F:声明项目采用的MIT开源许可条款与2026版权归属 | R:- | A:- | S:-
@@ -224,3 +224,32 @@ style.css[LU8L]: F:悬浮设置面板(menu.html)与内联右键菜单全局样�
 tailKeyTypes.ts[DI2T]: F:键盘朝向(cat/viewer)、尾巴敲击模式及办公/方向小键盘/外侧功能键预设表类型定义 | R:code:src/catEngine.ts,code:src/androidEntry.ts,code:src-tauri/src/config.rs | A:KeyboardOrientation,TailKeyMode,DEFAULT_TAIL_KEY_IDS,TAIL_KEY_PRESETS | S:DEFAULT_TAIL_KEY_IDS默认enter/space/bs/esc
 trackpad.ts[IH6S]: F:Magic Trackpad前端状态机、质心计算、点击波纹绘制与双指惯性滚轮兜底推算模块 | R:code:src/catEngine.ts,code:src/main.ts,code:src/obsMain.ts,code:src-tauri/native/trackpad.c | A:Trackpad,PadPoint,PAD_DEPTH_RATIO,PAD_USABLE,contactCentroid(),drawClickMark() | S:多源优先级为原生多指质心>点击保活220ms>450ms抬指缓冲>4s指针/1.4s滚轮惯性;仅在无原生触控时启用滚轮惯性偏移[-0.36,0.36]
 vite-env.d.ts[FD1T]: F:引入Vite客户端资源导入与import.meta.glob等环境类型声明 | R:code:tsconfig.json | A:- | S:-
+
+===/<repository>/promo-video/===
+package.json[FV4T]: F:定义独立Remotion宣传片子工程依赖及实机录屏、音频合成、类型检查、预览和渲染脚本 | R:code:promo-video/remotion.config.ts,code:promo-video/scripts/capture-real-app.mjs,code:promo-video/scripts/generate-beat-track.mjs | A:studio,capture:real,render,build:audio,typecheck | S:独立子工程不参与根构建；@remotion/media须锁定匹配remotion主版
+remotion.config.ts[FV3T]: F:配置Remotion帧渲染图像格式为JPEG并默认覆盖输出视频文件 | R:code:promo-video/package.json | A:- | S:-
+tsconfig.json[FC3T]: F:配置Remotion宣传片独立TypeScript严格编译选项与bundler模块解析 | R:code:promo-video/package.json | A:- | S:-
+
+===/<repository>/promo-video/scripts/===
+capture-real-app.mjs[XV5L]: F:启动本地dist静态与SSE服务并驱动headless Chrome录制真实KuroCatEngine、梦幻西游98键操作、Live幕布及menu面板2x素材 | R:code:src/obsMain.ts,code:src/menuMain.ts,code:src/catEngine.ts,code:promo-video/src/components/RealFootage.tsx | A:startDistServer,createSession,stepAndSnap | S:注入passthrough后切虚拟时钟步进，须先等zh-CN与SSE就绪再切captureMode；--menu-only仅重抓三栏设置图而--only增量更新指定片段并清除旧ai-companion；系统页关MCP并等待350ms过渡
+generate-beat-track.mjs[XU5L]: F:按beatCues动态合成120BPM立体声电子配乐并叠加仓库真实机械键盘音效，经FFmpeg母带输出44秒音轨 | R:code:promo-video/src/beatCues.json | A:- | S:时长自动读取totalFrames/fps并针对Act2实录片段微调鼓组与拨弦音量，经loudnorm与limiter母带至48kHz立体声MP3
+
+===/<repository>/promo-video/src/===
+PromoVideo.tsx[AU5T]: F:编排44秒宣传片音轨与七幕Sequence时间轴并依SCENES派生Drop瞬间闪白微脉冲 | R:code:promo-video/src/beatMap.ts,code:promo-video/src/scenes/Act1Hook.tsx,code:promo-video/src/scenes/Act2BrandReveal.tsx,code:promo-video/src/scenes/Act7Finale.tsx | A:PromoVideo | S:DROP_FRAMES改由SCENES.*.from派生并与Audio加载的soundtrack.mp3拍点严格对齐
+Root.tsx[EU4T]: F:注册1920x1080 60fps共1920帧的PromoVideo主合成入口 | R:code:promo-video/src/PromoVideo.tsx,code:promo-video/src/beatMap.ts | A:RemotionRoot | S:固定32秒1920帧@60fps以严格匹配120BPM音轨拍点
+beatCues.json[FD4T]: F:定义44秒2640帧七幕起止边界及第一二四五七幕精确到帧的机械按键与鼠标音效触发点 | R:code:promo-video/scripts/generate-beat-track.mjs,code:promo-video/src/beatMap.ts | A:fps,bpm,totalFrames,scenes,keystrokeCues | S:ACT2_BRAND延至960帧以容纳实机备忘录打字展示并补充对应敲键音效帧，修改须同步重建音轨
+beatMap.ts[CG4T]: F:导出宣传片节拍常量、苹果风字体与色板Tokens以及节拍衰减脉冲和活跃键位查询函数 | R:code:promo-video/src/beatCues.json | A:SCENES,PALETTE,beatPulse,halfBeatPulse,activeKeystrokesAt | S:以FRAMES_PER_BEAT=30对应120BPM@60fps，禁止改用CSS关键帧动画
+index.ts[EU3T]: F:通过Remotion registerRoot挂载RemotionRoot渲染根组件 | R:code:promo-video/src/Root.tsx | A:- | S:-
+
+===/<repository>/promo-video/src/components/===
+BeatBackground.tsx[CU4S]: F:渲染随节拍呼吸的六套苹果工作室渐变光晕、点阵微网格与暗角背景层 | R:code:promo-video/src/beatMap.ts | A:BeatBackground | S:-
+RealFootage.tsx[CU4T]: F:将30fps真实录屏WebP序列按60fps时间轴帧同步回放，并提供menu.html三栏悬浮面板组件 | R:code:promo-video/scripts/capture-real-app.mjs,code:promo-video/src/beatMap.ts | A:RealFootage,MenuScreen | S:直接读取public/footage/manifest.json帧数与宽高比映射staticFile序列帧
+
+===/<repository>/promo-video/src/scenes/===
+Act1Hook.tsx[AU4M]: F:实现开篇4秒高能开场，串联大字冲击、四路15帧玩家实录闪切、双主角预告与升调转场 | R:code:promo-video/src/components/RealFootage.tsx,code:promo-video/src/beatMap.ts | A:Act1Hook | S:四路闪切改以jianxiake-gaming起手并移除光标条；第232至240帧升白转场衔接Act2首发Drop
+Act2BrandReveal.tsx[AU4M]: F:实现第二幕品牌揭晓与16秒真机桌面实录影院舞台，图标升移左上后以动态缩放播放备忘录打字与双角色热切换 | R:code:promo-video/src/beatMap.ts,code:promo-video/src/components/BeatBackground.tsx | A:Act2BrandReveal | S:通过Sequence与Video播放real-desktop-notes-demo.mp4(trimBefore=78、rate=1.185)，第36至64帧完成图标升位且500/565帧切状态标签
+Act3DualHeroes.tsx[AU4M]: F:实现第三幕双主角玩家向实录展示，分段呈现剑侠客、骨精灵MacBook实录及6组15帧真实微表情闪切 | R:code:promo-video/src/components/RealFootage.tsx,code:promo-video/src/beatMap.ts | A:Act3DualHeroes | S:各分段用Sequence隔离帧坐标使RealFootage从0帧起播；BeatBackground偏移顺延至1200与1365帧
+Act4Peripherals.tsx[AU4M]: F:实现第四幕真实外设演示，包含四套键盘实机切换及触控板/数位板/主机手柄三卡实录特写 | R:code:promo-video/src/components/RealFootage.tsx,code:promo-video/src/beatMap.ts | A:Act4Peripherals | S:96帧实录以96/90倍速对齐第0/45/90/135帧布局切换；背景偏移顺延至1560与1740帧
+Act5AiAndPrivacy.tsx[AU4M]: F:实现第五幕游戏防误触安全实录及输密码闭眼非礼勿视守护实录演示 | R:code:promo-video/src/components/RealFootage.tsx,code:promo-video/src/beatMap.ts | A:Act5AiAndPrivacy | S:下半幕以Sequence隔离起始帧并衔接尾帧高潮升白过渡；背景偏移顺延至1920与2040帧
+Act6BentoClimax.tsx[AU4M]: F:实现第六幕玩家向苹果风Bento实录总览，汇集三栏真实设置面板、OBS直播幕布与全平台省电升级特性 | R:code:promo-video/src/components/RealFootage.tsx,code:promo-video/src/beatMap.ts | A:Act6BentoClimax | S:左侧主卡并排渲染三张2x实拍界面；背景globalFrameOffset顺延至2160帧
+Act7Finale.tsx[AU4M]: F:实现第七幕深曜石收尾定格，呈现扫光Squircle图标、品牌与双主角口号及第180帧落键涟漪 | R:code:promo-video/src/beatMap.ts,code:promo-video/src/components/BeatBackground.tsx | A:Act7Finale | S:局内第180帧即全局2580帧(43.0秒)对齐音轨终音Enter键声与光环微脉冲
